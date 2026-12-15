@@ -4,9 +4,6 @@ EvoMotor::EvoMotor(EvoX1EV2 &board, MotorPort port, MotorType type, bool flip)
     : EvoMotor(port, type, flip)
 {
     _board = &board;
-    int offset = static_cast<int>(port) - static_cast<int>(M1);
-    _remotePort = offset >= 0 && offset <= 10 && offset % 2 == 0 ? offset / 2 + 1 : 0;
-    _remoteEncoderFlip = _motorFlip;
 }
 
 EvoMotor::EvoMotor(MotorPort motorPort, MotorType motorType, bool motorFlip)
@@ -44,6 +41,10 @@ EvoMotor::EvoMotor(MotorPort motorPort, MotorType motorType, bool motorFlip)
         setParameters(motorPort, !motorFlip, 4000, 100, 150, 700, true, 8400);
         break;
     }
+
+    int offset = static_cast<int>(motorPort) - static_cast<int>(M1);
+    _remotePort = offset >= 0 && offset <= 10 && offset % 2 == 0 ? offset / 2 + 1 : 0;
+    _remoteEncoderFlip = _motorFlip;
 
     switch (_motorPort)
     {
@@ -89,6 +90,7 @@ void EvoMotor::setParameters(MotorPort motorPort, bool motorFlip, int maxSpd, in
 void EvoMotor::begin()
 {
     if (motorTaskHandle) return;
+    if (!_board) _board = EvoX1EV2::motorBoard();
     if (_board) {
         if (_remotePort < 1 || _remotePort > 6 || !_board->connected()) return;
         resetCount();

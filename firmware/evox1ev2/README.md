@@ -38,7 +38,7 @@ Even-numbered motors have reversed DRV8833 output labels; the table above follow
 ```cpp
 #include <Evo.h>
 EvoX1EV2 board;
-EvoMotor motor(board, M5, EV3LargeMotor);
+EvoMotor motor(M5, EV3LargeMotor);
 EvoServo servo(board, SERVO1, SG90);
 
 void setup() {
@@ -52,7 +52,7 @@ void setup() {
 void loop() { board.heartbeat(); delay(50); }
 ```
 
-Pass the board explicitly to **every** `EvoMotor` and `EvoServo` on this PCB. Constructors without the board still use the original EVOX1/PCA9685 hardware. M5/M6 require the new board constructor; only SERVO1..SERVO4 exist. `setPulse()` uses microseconds for new-board servos; `setPWM()` uses 4096 ticks of a 20 ms frame and accepts no wrap-around pulse. Servo pulse limits are 500..2500 us. Arduino core 2.x reserves LEDC channels 0..3; core 3.x allocates channels by pin. Do not share these channels or pins with other PWM outputs. Keep the board and motor objects alive for the lifetime of their FreeRTOS tasks.
+Call `board.begin()` before `motor.begin()` to select the RP2354 for motors M1 through M6. Pass the board to `EvoServo` for SERVO1 through SERVO4. `setPulse()` uses microseconds for new-board servos; `setPWM()` uses 4096 ticks of a 20 ms frame and accepts no wrap-around pulse. Servo pulse limits are 500..2500 us. Arduino core 2.x reserves LEDC channels 0..3; core 3.x allocates channels by pin. Do not share these channels or pins with other PWM outputs. Keep the board and motor objects alive for the lifetime of their FreeRTOS tasks.
 
 The board-aware motor worker refreshes the RP's 500 ms command timeout while
 an encoderless motor runs. Applications using raw `board.motorPower()` must

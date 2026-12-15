@@ -1,7 +1,7 @@
 #include <Evo.h>
 
 EvoX1EV2 board;
-EvoMotor motor(board, M1, EV3LargeMotor);
+EvoMotor motor(M1, EV3LargeMotor);
 EvoServo servo(board, SERVO1, SG90);
 
 void setup() {

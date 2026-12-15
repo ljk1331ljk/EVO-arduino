@@ -18,6 +18,7 @@ public:
     ~EvoX1EV2();
     EvoX1EV2(const EvoX1EV2&)=delete;
     EvoX1EV2& operator=(const EvoX1EV2&)=delete;
+    static EvoX1EV2 *motorBoard();
     bool begin(bool resetController=true);
     bool connected();
     /** Motor ports 1..6; duty -4095..4095; zero coasts. */

@@ -4,13 +4,19 @@
 #include <string.h>
 
 static const uint8_t servoPins[4]={16,15,9,8};
-EvoX1EV2::~EvoX1EV2() { if(_mutex) vSemaphoreDelete(_mutex); }
+static EvoX1EV2 *selectedMotorBoard = nullptr;
+EvoX1EV2 *EvoX1EV2::motorBoard() { return selectedMotorBoard; }
+EvoX1EV2::~EvoX1EV2() {
+    if (selectedMotorBoard == this) selectedMotorBoard = nullptr;
+    if (_mutex) vSemaphoreDelete(_mutex);
+}
 bool EvoX1EV2::waitReady(bool state,uint32_t timeout) {
     uint32_t start=millis();
     while(bool(digitalRead(Ready))!=state) { if(millis()-start>=timeout) return false; delay(1); }
     return true;
 }
 bool EvoX1EV2::begin(bool resetController) {
+    selectedMotorBoard = this;
     if(_begun) return connected();
     if(!_mutex) _mutex=xSemaphoreCreateMutex();
     if(!_mutex) return false;
