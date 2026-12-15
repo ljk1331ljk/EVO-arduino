@@ -1,5 +1,12 @@
 #include "EvoServo.h"
 
+EvoServo::EvoServo(EvoX1EV2 &board, ServoChannel channel, ServoType type)
+    : EvoServo(channel, type)
+{
+    _board = &board;
+    setPulse(500, 2500);
+}
+
 EvoServo::EvoServo(ServoChannel servoChannel, ServoType servoType)
 {
     _servoChannel = static_cast<uint8_t>(servoChannel);
@@ -30,6 +37,7 @@ EvoServo::EvoServo(ServoChannel servoChannel, ServoType servoType)
 
 void EvoServo::begin()
 {
+    if (_board) return;
     driver.begin();
 }
 void EvoServo::setPulse(int minPulse, int maxPulse)
@@ -44,12 +52,47 @@ void EvoServo::setRange(int minRange, int maxRange)
 }
 void EvoServo::write(int position)
 {
-    driver.setPWMFreq(100); // Set frequency to 2500 Hz for servos
+    if (_board) {
+        if (_servoChannel > 3 || _minRange >= _maxRange) return;
+        writeMicroseconds(map(constrain(position, _minRange, _maxRange), _minRange, _maxRange, _minPulse, _maxPulse));
+        return;
+    }
+    driver.setPWMFreq(100);
     driver.setPWM(_servoChannel, 0, map(position, _minRange, _maxRange, _minPulse, _maxPulse));
+}
+
+bool EvoServo::writeMicroseconds(int microseconds)
+{
+    if (microseconds < 500 || microseconds > 2500) return false;
+    if (_board) {
+        return _servoChannel < 4 && _board->servoWriteMicroseconds(_servoChannel + 1, microseconds);
+    }
+    if (_servoChannel > SERVO8) return false;
+    driver.setPWMFreq(100);
+    driver.setPWM(_servoChannel, 0, (microseconds * 4096L + 5000) / 10000);
+    return true;
+}
+
+void EvoServo::detach()
+{
+    if (_board) {
+        if (_servoChannel < 4) _board->servoDetach(_servoChannel + 1);
+    } else if (_servoChannel <= SERVO8) {
+        driver.setPWM(_servoChannel, 0, 4096); // PCA9685 full-off bit.
+    }
 }
 
 void EvoServo::setPWM(int on, int off)
 {
+    if (_board) {
+        if (_servoChannel > 3 || on < 0 || on > 4095 || off < on || off > 4096) return;
+        if (off == on || off == 4096) {
+            detach();
+            return;
+        }
+        _board->servoWriteMicroseconds(_servoChannel + 1, (off - on) * 20000L / 4096);
+        return;
+    }
     driver.setPWMFreq(100);
     driver.setPWM(_servoChannel, on, off);
 }

@@ -3,3 +3,4 @@ begin KEYWORD2
 selectI2CChannel KEYWORD2
 getBattery KEYWORD2
 playTone KEYWORD2
+EvoX1EV2	KEYWORD1
