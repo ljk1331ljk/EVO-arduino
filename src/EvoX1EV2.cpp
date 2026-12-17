@@ -26,6 +26,7 @@ bool EvoX1EV2::begin(bool resetController) {
     for(auto pin:servoPins) { pinMode(pin,OUTPUT);digitalWrite(pin,LOW); }
     _spi.begin(Sck,Miso,Mosi,Cs);
     Wire.begin(Sda,Scl);Wire1.begin(Sda1,Scl1);
+    if (_charger.begin()) _charger.setADC_EN(true);
     if(resetController) { pinMode(Reset,OUTPUT_OPEN_DRAIN);digitalWrite(Reset,LOW);delay(10);digitalWrite(Reset,HIGH);delay(100); }
     _begun=true;
     if(!connected()) { _begun=false;return false; }
@@ -35,6 +36,28 @@ bool EvoX1EV2::begin(bool resetController) {
     setRGB(0, 0, 0);
     return true;
 }
+bool EvoX1EV2::prepareBatteryRead() {
+    if (!_begun || _charger.readPartInfoReg() != BQ25887_PARTINFO) return false;
+    _charger.wdReset();
+    _charger.setADC_EN(true);
+    return true;
+}
+
+float EvoX1EV2::getBattery() {
+    if (!prepareBatteryRead() || _charger.readADCVbatReg() < 0) return NAN;
+    return _charger.getADC_VBAT();
+}
+
+float EvoX1EV2::getTopBattery() {
+    if (!prepareBatteryRead() || _charger.readADCVCellTopReg() < 0) return NAN;
+    return _charger.getADC_VCELLTOP();
+}
+
+float EvoX1EV2::getBottomBattery() {
+    if (!prepareBatteryRead() || _charger.readADCVCellBotReg() < 0) return NAN;
+    return _charger.getADC_VCELLBOT();
+}
+
 void EvoX1EV2::transferFrame(const uint8_t *tx, uint8_t *rx) {
     _spi.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
     for (size_t i = 0; i < EVO_FRAME_SIZE; ++i) {

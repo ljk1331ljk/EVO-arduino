@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <SPI.h>
 #include "helper/EvoBoardDisplay.h"
+#include "helper/EvoBQ25887.h"
 #include "helper/AdafruitSensors/Adafruit_NeoPixel.h"
 #include "helper/Tones.h"
 #include <freertos/FreeRTOS.h>
@@ -24,6 +25,10 @@ public:
     static EvoX1EV2 *motorBoard();
     bool begin(bool resetController=true);
     bool connected();
+    /** Battery ADC readings in volts. Return NAN if the charger is unavailable. */
+    float getBattery();
+    float getTopBattery();
+    float getBottomBattery();
     void playTone(uint frequency, int duration = -1, bool blocking = true);
     void stopTone();
     void setRGB(int r, int g, int b);
@@ -49,6 +54,8 @@ public:
     bool commitFirmwareUpdate();
     bool abortFirmwareUpdate();
 private:
+    EvoBQ25887 _charger;
+    bool prepareBatteryRead();
     void transferFrame(const uint8_t *tx, uint8_t *rx);
     bool exchange(uint8_t command,uint32_t arg,const uint8_t *data,uint16_t size,uint8_t *reply=nullptr);
     bool waitReady(bool state,uint32_t timeout);
