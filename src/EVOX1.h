@@ -6,6 +6,7 @@
 #ifndef EVOX1_H
 #define EVOX1_H
 #include <Arduino.h>
+#include "helper/EvoBoardDisplay.h"
 #include <helper/X1pins.h>
 #include <helper/Tones.h>
 #include <helper/EvoI2CDevice.h>
@@ -40,18 +41,13 @@ enum PinState
  *
  * This class implements a singleton pattern to ensure only one instance is created.
  */
-class EVOX1
+class EVOX1 : public EvoBoardDisplay
 {
 private:
     /**
      * @brief RGB LED instance using Adafruit NeoPixel.
      */
     Adafruit_NeoPixel rgb;
-
-    /**
-     * @brief Size of font for display
-     */
-    uint8_t _fontSize = 8;
 
     /**
      * @brief Initial of pin state of the multiplexed pin
@@ -82,15 +78,9 @@ public:
     /**
      * @brief Gets the singleton instance of EVOX1.
      */
-    EVOX1() : display(U8G2_R0, U8X8_PIN_NONE),
-              rgb(1, PIXEL_PIN, NEO_GRBW + NEO_KHZ800)
+    EVOX1() : rgb(1, PIXEL_PIN, NEO_GRBW + NEO_KHZ800)
     {
     }
-
-    /**
-     * @brief OLED display instance using U8G2 library.
-     */
-    U8G2_SSD1306_128X64_NONAME_F_HW_I2C display;
 
     /**
      * @brief Gets the singleton instance of EVOX1.
@@ -112,21 +102,6 @@ public:
      */
     void begin();
 
-    /**
-     * @brief Selects an I2C channel on the multiplexer.
-     * @param channel The I2C channel to select.
-     */
-    void selectI2CChannel(I2CChannel channel);
-
-    /**
-     * @brief Scans for I2C devices on a specific channel.
-     * @param channel The I2C channel to scan.
-     * @param addresses Pointer to store detected device addresses.
-     * @param maxAddresses Maximum number of addresses that can be stored.
-     * @return The number of devices found.
-     */
-    int scanI2CChannel(I2CChannel channel, uint8_t *addresses, int maxAddresses);
-
     // === Battery Functions ===
 
     /**
@@ -146,66 +121,6 @@ public:
      * @return The total battery voltage in volts.
      */
     float getBattery();
-
-    // === Display Functions ===
-
-    /**
-     * @brief Flips the orientation of the display
-     * @param flip true to flip, false to not flip.
-     */
-    void flipDisplayOrientation(bool flip = true);
-
-    /**
-     * @brief Clears the OLED display.
-     */
-    void clearDisplay();
-
-    /**
-     * @brief Writes an integer to the display at a specific position.
-     * @param value The integer value to display.
-     * @param x X-coordinate position (0-128).
-     * @param y Y-coordinate position (0-64).
-     * @param clear Whether to clear the screen before drawing.
-     * @param draw Whether to immediately draw the screen.
-     */
-    void writeToDisplay(int value, int x, int y, bool clear = false, bool draw = false);
-
-    /**
-     * @brief Writes a floating-point number to the display at a specific position.
-     * @param f The floating-point number to display.
-     * @param x X-coordinate position (0-128).
-     * @param y Y-coordinate position (0-64).
-     * @param clear Whether to clear the screen before drawing.
-     * @param draw Whether to immediately draw the screen.
-     */
-    void writeToDisplay(double f, int x, int y, bool clear = false, bool draw = false);
-
-    /**
-     * @brief Writes a string to the display at a specific position.
-     * @param c The string to display.
-     * @param x X-coordinate position (0-128).
-     * @param y Y-coordinate position (0-64).
-     * @param clear Whether to clear the screen before drawing.
-     * @param draw Whether to immediately draw the screen.
-     */
-    void writeToDisplay(const char *c, int x, int y, bool clear = false, bool draw = false);
-
-    void writeLineToDisplay(int value, int line, bool clear = false, bool draw = false);
-
-    void writeLineToDisplay(double f, int line, bool clear = false, bool draw = false);
-
-    void writeLineToDisplay(const char *c, int line, bool clear = false, bool draw = false);
-
-    /**
-     * @brief Refreshes the display by rendering the current buffer.
-     */
-    void drawDisplay();
-
-    /**
-     * @brief Sets the font size for the display.
-     * @param size The font size.
-     */
-    void setFontSize(uint8_t size);
 
     // === Button Functions ===
 

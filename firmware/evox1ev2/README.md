@@ -19,7 +19,9 @@ The pin mapping was read through EasyEDA Run API Gateway on 2026-12-13 from proj
 | Driver wake | — | 28 / NSLEEP |
 | Servo 1..4 | 16, 15, 9, 8 | Direct ESP32 LEDC through U4 TXS0104E |
 | Servo output enable | 21 | U4 OE, active high |
-| Buzzer / RGB chain | 14 / 3 | ESP32, not the RP controller |
+| Buzzer | 14 | R1 drives the base of U6 |
+| NeoPixel data | 3 | DIN of LED0, followed by LED1–LED3 (WS2812B-V6, GRB) |
+| OLED header H3 | 1, 2 | U11 at 0x70, channel 7 (library port I2C8), shared with connector I2C8 |
 | I2C / auxiliary I2C | 1, 2 / 12, 13 | ESP32 |
 
 | Motor port | Positive / negative input GPIO | Encoder A / B GPIO |

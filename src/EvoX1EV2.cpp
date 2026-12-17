@@ -29,7 +29,11 @@ bool EvoX1EV2::begin(bool resetController) {
     if(resetController) { pinMode(Reset,OUTPUT_OPEN_DRAIN);digitalWrite(Reset,LOW);delay(10);digitalWrite(Reset,HIGH);delay(100); }
     _begun=true;
     if(!connected()) { _begun=false;return false; }
-    return stopAll();
+    if (!stopAll()) { _begun = false; return false; }
+    beginDisplay();
+    rgb.begin();
+    setRGB(0, 0, 0);
+    return true;
 }
 void EvoX1EV2::transferFrame(const uint8_t *tx, uint8_t *rx) {
     _spi.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
@@ -137,3 +141,37 @@ bool EvoX1EV2::commitFirmwareUpdate() {
     bool ok=exchange(EVO_UPDATE_COMMIT,0,nullptr,0);if(ok) {_updating=false;delay(200); }return ok;
 }
 bool EvoX1EV2::abortFirmwareUpdate() { bool ok=exchange(EVO_UPDATE_ABORT,0,nullptr,0);if(ok) _updating=false;return ok; }
+
+void EvoX1EV2::playTone(uint frequency, int duration, bool blocking)
+{
+    if (duration == 0)
+    {
+        return;
+    }
+    else if (duration == -1)
+    {
+        tone(Buzzer, frequency, 0);
+        return;
+    }
+    else
+    {
+        tone(Buzzer, frequency, duration);
+        if (blocking)
+        {
+            delay(duration);
+            noTone(Buzzer);
+        }
+    }
+}
+
+void EvoX1EV2::stopTone()
+{
+    noTone(Buzzer);
+}
+
+void EvoX1EV2::setRGB(int r, int g, int b)
+{
+    for (unsigned i = 0; i < PixelCount; ++i)
+        rgb.setPixelColor(i, rgb.Color(r, g, b));
+    rgb.show();
+}

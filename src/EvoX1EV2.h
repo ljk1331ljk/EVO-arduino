@@ -2,6 +2,9 @@
 #define EVO_X1EV2_H
 #include <Arduino.h>
 #include <SPI.h>
+#include "helper/EvoBoardDisplay.h"
+#include "helper/AdafruitSensors/Adafruit_NeoPixel.h"
+#include "helper/Tones.h"
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include "helper/EvoX1EV2Protocol.h"
@@ -9,10 +12,10 @@
 /** EvolutionV2-X1 V2 / EvolutionX1E V4.0, RP2354B coprocessor.
  * Pins are ESP32 GPIO numbers unless named Rp*. Motors use raw duty, not deg/s.
  * Call begin() once before using outputs. One instance owns the SPI bus. */
-class EvoX1EV2 {
+class EvoX1EV2 : public EvoBoardDisplay {
 public:
     static constexpr int Sck=41, Mosi=39, Miso=42, Cs=40, Reset=38, Ready=48;
-    static constexpr int ServoEnable=21, Buzzer=14, Pixels=3;
+    static constexpr int ServoEnable=21, Buzzer=14, Pixels=3, PixelCount=4;
     static constexpr int Sda=1, Scl=2, Sda1=12, Scl1=13;
     explicit EvoX1EV2(SPIClass &spi=SPI): _spi(spi) {}
     ~EvoX1EV2();
@@ -21,6 +24,9 @@ public:
     static EvoX1EV2 *motorBoard();
     bool begin(bool resetController=true);
     bool connected();
+    void playTone(uint frequency, int duration = -1, bool blocking = true);
+    void stopTone();
+    void setRGB(int r, int g, int b);
     /** Motor ports 1..6; duty -4095..4095; zero coasts. */
     bool motorPower(uint8_t port,int duty);
     bool motorBrake(uint8_t port);
@@ -46,6 +52,7 @@ private:
     void transferFrame(const uint8_t *tx, uint8_t *rx);
     bool exchange(uint8_t command,uint32_t arg,const uint8_t *data,uint16_t size,uint8_t *reply=nullptr);
     bool waitReady(bool state,uint32_t timeout);
+    Adafruit_NeoPixel rgb{PixelCount, Pixels, NEO_GRB + NEO_KHZ800};
     SPIClass &_spi;
     SemaphoreHandle_t _mutex=nullptr;
     bool _begun=false,_updating=false;
