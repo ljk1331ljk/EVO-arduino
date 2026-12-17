@@ -1,5 +1,11 @@
 #include "EvoMotor.h"
 
+EvoMotor::EvoMotor(EvoX1EV2 &board, MotorPort port, MotorType type, bool flip)
+    : EvoMotor(port, type, flip)
+{
+    _board = &board;
+}
+
 EvoMotor::EvoMotor(MotorPort motorPort, MotorType motorType, bool motorFlip)
 {
     switch (motorType)
@@ -35,6 +41,10 @@ EvoMotor::EvoMotor(MotorPort motorPort, MotorType motorType, bool motorFlip)
         setParameters(motorPort, !motorFlip, 4000, 100, 150, 700, true, 8400);
         break;
     }
+
+    int offset = static_cast<int>(motorPort) - static_cast<int>(M1);
+    _remotePort = offset >= 0 && offset <= 10 && offset % 2 == 0 ? offset / 2 + 1 : 0;
+    _remoteEncoderFlip = _motorFlip;
 
     switch (_motorPort)
     {
@@ -79,21 +89,30 @@ void EvoMotor::setParameters(MotorPort motorPort, bool motorFlip, int maxSpd, in
 
 void EvoMotor::begin()
 {
-    driver.begin();
-    encoder.attachFullQuad(_motorPins.tach1, _motorPins.tach2);
-    encoder.clearCount();
+    if (motorTaskHandle) return;
+    if (!_board) _board = EvoX1EV2::motorBoard();
+    if (_board) {
+        if (_remotePort < 1 || _remotePort > 6 || !_board->connected()) return;
+        resetCount();
+    } else {
+        if (_motorPort == M5 || _motorPort == M6) return;
+        driver.begin();
+        encoder.attachFullQuad(_motorPins.tach1, _motorPins.tach2);
+        encoder.clearCount();
+    }
 
     setStopBehaviour(BRAKE);
     setStallThreshold(360);
 
-    xTaskCreate(motorControlTask, "Motor Control Task", 2048, this, 1, &motorTaskHandle);
-    xTaskCreate(motorSpeedTask, "Motor Speed Task", 1024, this, 1, NULL);
+    xTaskCreate(motorControlTask, "Motor Control Task", _board ? 4096 : 2048, this, 1, &motorTaskHandle);
+    xTaskCreate(motorSpeedTask, "Motor Speed Task", _board ? 3072 : 1024, this, 1, NULL);
 
     coast();
 }
 
 void EvoMotor::flipEncoderDirection(bool flip)
 {
+    if (_board) { _remoteEncoderFlip = _motorFlip != flip; resetCount(); return; }
     if (flip)
     {
         encoder.detach();
@@ -146,43 +165,61 @@ int EvoMotor::getCountPerRevolution()
 // Method to get the encoder count
 int EvoMotor::getCount()
 {
+    if (_board) {
+        int32_t values[6];
+        if (_board->motorCounts(values) && _remotePort >= 1 && _remotePort <= 6) {
+            uint32_t raw = static_cast<uint32_t>(values[_remotePort - 1]);
+            if (_remoteEncoderFlip) raw = 0u - raw;
+            _remoteLastCount = static_cast<int32_t>(raw + static_cast<uint32_t>(_remoteOffset));
+        } else _board->stopAll();
+        return _remoteLastCount;
+    }
     return encoder.getCount();
 }
 
 // Method to set the encoder count
 void EvoMotor::setCount(int count)
 {
+    if (_board) {
+        int32_t values[6];
+        if (_remotePort == 0 || !_board->motorCounts(values)) return;
+        uint32_t raw = static_cast<uint32_t>(values[_remotePort - 1]);
+        if (_remoteEncoderFlip) raw = 0u - raw;
+        _remoteOffset = static_cast<int32_t>(static_cast<uint32_t>(count) - raw);
+        _remoteLastCount = count;
+        return;
+    }
     encoder.setCount(count);
 }
 
 // Method to reset the encoder count
 void EvoMotor::resetCount()
 {
-    encoder.setCount(0);
+    setCount(0);
 }
 
 // Method to get current angle
 int EvoMotor::getAngle()
 {
-    return encoder.getCount() * 360 / _countPerRevolution;
+    return _countPerRevolution > 0 ? static_cast<int>(static_cast<int64_t>(getCount()) * 360 / _countPerRevolution) : 0;
 }
 
 // Method to reset angle
 void EvoMotor::resetAngle()
 {
-    encoder.setCount(0);
+    resetCount();
 }
 
 // Method to set angle
 void EvoMotor::setAngle(int angle)
 {
-    encoder.setCount(angle * _countPerRevolution / 360);
+    setCount(static_cast<int>(static_cast<int64_t>(angle) * _countPerRevolution / 360));
 }
 
 // Method returns if the motor is stalled
 bool EvoMotor::isStalled()
 {
-    return this->getSpeed() < this->_stallThreshold;
+    return abs(this->getSpeed()) < this->_stallThreshold;
 }
 
 // Method to set the motor stall thersholds
@@ -227,6 +264,8 @@ void EvoMotor::coast()
 void EvoMotor::brake()
 {
     this->pauseMotorTask();
+    if (_board) { _board->motorBrake(_remotePort); return; }
+    if (_motorPort == M5 || _motorPort == M6) return;
     driver.setPWM(_motorPins.power1, 4096, 0);
     driver.setPWM(_motorPins.power2, 4096, 0);
 }
@@ -246,6 +285,8 @@ void EvoMotor::setHoldPower(uint16_t power)
 void EvoMotor::move(int speed)
 {
     speed = constrain(speed, -4095, 4095);
+    if (_board) { if (!_board->motorPower(_remotePort, _motorFlip ? -speed : speed)) _board->stopAll(); return; }
+    if (_motorPort == M5 || _motorPort == M6) return;
     driver.setPWMFreq(2500);
     if (speed > 0)
     {
@@ -416,19 +457,28 @@ void EvoMotor::runUntilStalled(int speed, bool blocking)
 
 void EvoMotor::pauseMotorTask()
 {
+    if (!this->motorTaskHandle) return;
+    // A worker must finish writing stop outputs before yielding. Suspending
+    // itself here would stop execution inside brake()/coast() before the I/O.
+    if (xTaskGetCurrentTaskHandle() == this->motorTaskHandle)
+    {
+        this->_runMode = runMode::NONE;
+        return;
+    }
     if (!this->motorTaskSuspended)
     {
-        vTaskSuspend(this->motorTaskHandle);
         this->motorTaskSuspended = true;
+        vTaskSuspend(this->motorTaskHandle);
     }
 }
 
 void EvoMotor::resumeMotorTask()
 {
+    if (!this->motorTaskHandle) return;
     if (this->motorTaskSuspended)
     {
-        vTaskResume(this->motorTaskHandle);
         this->motorTaskSuspended = false;
+        vTaskResume(this->motorTaskHandle);
     }
 }
 
@@ -515,12 +565,13 @@ void EvoMotor::motorControlTask(void *parameter)
         case runMode::STALLED:
             motor->move(motor->_targetSpeed);
             delay(300);
-            while (motor->getSpeed() > motor->_stallThreshold)
+            while (abs(motor->getSpeed()) > motor->_stallThreshold)
             {
                 vTaskDelay(1);
             }
             motor->stop();
             motor->pauseMotorTask();
+            break;
         case runMode::HOLDPOS:
             _error = motor->_targetValue - motor->getAngle();
             _motorSpeed = _error * motor->_kp + (_error - _previousError) * motor->_kd;
@@ -541,6 +592,9 @@ void EvoMotor::motorSpeedTask(void *parameter)
     long lastEncoder = 0, currentEncoder = 0;
     for (;;)
     {
+        // Encoderless types have no angle sample to refresh the RP motor lease.
+        if (motor->_board && motor->_countPerRevolution == 0)
+            motor->_board->heartbeat();
         currentEncoder = motor->getAngle();
         motor->_measuredSpeed = (currentEncoder - lastEncoder) * 10;
         lastEncoder = currentEncoder;

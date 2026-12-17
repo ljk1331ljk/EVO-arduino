@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evolution motor control</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f4ef;color:#193a31;font:16px "Inter","Segoe UI",sans-serif;margin:0}main{max-width:780px;margin:5vh auto;padding:24px}h1{font-size:clamp(32px,6vw,52px);letter-spacing:-.055em;margin:0}p{line-height:1.5}header,.row,.settings{display:flex;align-items:center;justify-content:space-between;gap:12px}.settings,.motors{border:1px solid #bdcdc3;border-radius:16px;background:white;margin-top:20px}.settings{padding:18px;flex-wrap:wrap}label{font-weight:650}input{accent-color:#15684d;width:min(44vw,250px)}.row{padding:12px 18px;border-bottom:1px solid #e0e6df}.row:last-child{border:0}.row.on{background:#e0f7e7}.row strong{margin-right:auto;font-size:19px}button{font:inherit;font-weight:600;background:white;color:inherit;border:1px solid #b0c0b7;border-radius:9px;padding:9px 14px;cursor:pointer}button:hover{background:#edf5ee}button:focus-visible,input:focus-visible{outline:3px solid #df9721}button:disabled{opacity:.45;cursor:default}#stop{background:#9d382b;color:white;border:0}#status{font-weight:650;min-height:24px}output{font-variant-numeric:tabular-nums}@media(max-width:480px){main{padding:16px}.row{padding:10px}.row button{padding:8px}header{flex-wrap:wrap}}
+.encoder{font-variant-numeric:tabular-nums;color:#356352;font-size:.95rem;min-width:9ch;text-align:right}.row{flex-wrap:wrap}.row.on .encoder{font-weight:650}
+</style>
+<main><header><h1>Motor control</h1><button id="stop">Stop all</button></header>
+<p>EvolutionX1E V4.0 · Each press runs one motor for two seconds.</p>
+<div class="settings"><label for="speed">PWM duty</label><input id="speed" type="range" min="1" max="100" value="50"><output id="pct" for="speed">50%</output></div>
+<div class="motors" id="motors"></div><p id="status" role="status">Connecting…</p></main>
+<script>
+const byId=id=>document.getElementById(id),speed=byId('speed'),statusLine=byId('status');
+let busy=false,online=false;
+speed.oninput=()=>byId('pct').textContent=speed.value+'%';
+for(let i=1;i<=6;i++){
+ const row=document.createElement('div');row.className='row';row.dataset.port=i;
+ const name=document.createElement('strong');name.textContent='M'+i;row.append(name);
+ const encoder=document.createElement('span');encoder.className='encoder';encoder.hidden=true;row.append(encoder);
+ for(const [label,reverse] of [['← Reverse',true],['Forward →',false]]){
+  const b=document.createElement('button');b.textContent=label;b.disabled=true;b.setAttribute('aria-label',label+' motor '+i);
+  b.onclick=()=>command(i,reverse);row.append(b);
+ }byId('motors').append(row);
+}
+function controls(){document.querySelectorAll('.row button').forEach(b=>b.disabled=busy||!online)}
+function show(s){online=true;document.querySelectorAll('.row').forEach(r=>{
+ const port=Number(r.dataset.port);r.classList.toggle('on',port===s.port);
+ const e=r.querySelector('.encoder');e.hidden=!Array.isArray(s.counts);
+ if(!e.hidden)e.textContent=s.counts[port-1]+' counts';
+ });
+ statusLine.textContent=s.port?'Driving M'+s.port+' '+(s.reverse?'in reverse':'forward')+' at '+s.duty+'%':'Connected · All motors stopped';controls()}
+function offline(e){online=false;controls();document.querySelectorAll('.on').forEach(r=>r.classList.remove('on'));document.querySelectorAll('.encoder').forEach(n=>n.textContent='— counts');statusLine.textContent='Controller unavailable · '+e.message}
+async function request(path,options){const r=await fetch(path,options),j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
+let generation=0;
+async function command(port,reverse){const g=++generation;busy=true;controls();try{
+ const s=await request('/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([port,reverse,Number(speed.value)])});
+ if(g===generation)show(s)
+}catch(e){if(g===generation)offline(e)}finally{if(g===generation){busy=false;controls()}}}
+byId('stop').onclick=()=>command(0,false);
+async function poll(){const g=generation;try{if(!busy){const s=await request('/status');if(!busy&&g===generation)show(s)}}catch(e){if(!busy&&g===generation)offline(e)}finally{setTimeout(poll,400)}}poll();
+</script></html>
