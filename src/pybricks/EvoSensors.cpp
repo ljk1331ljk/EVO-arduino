@@ -7,8 +7,8 @@ namespace evo
 
     bool ColorSensor::begin()
     {
-        if (!_ready)
-            _ready = _sensor.begin();
+        if (!_ready && (_ready = _sensor.begin()))
+            delay(10); // the first measurement reads 0 until it is complete
         return _ready;
     }
 

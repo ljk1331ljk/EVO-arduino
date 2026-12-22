@@ -22,6 +22,9 @@ namespace evo
     {
         if (_group.ready())
             return true;
+        // Without a board, EvoMotor would set up the EVOX1 pins instead.
+        if (!EvoX1EV2::motorBoard())
+            return _group.fail("call hub.begin() first");
         _motor.begin();
         _group.setRobot(MotorWheel, MotorWheel, 0);
         return _group.begin();
