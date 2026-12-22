@@ -1,4 +1,5 @@
 #include "EvoMotor.h"
+#include "../robotics/EvoMotion.h"
 
 EvoMotor::EvoMotor(EvoX1EV2 &board, MotorPort port, MotorType type, bool flip)
     : EvoMotor(port, type, flip)
@@ -265,7 +266,7 @@ void EvoMotor::coast()
 void EvoMotor::brake()
 {
     this->pauseMotorTask();
-    if (_board) { _board->motorBrake(_remotePort); return; }
+    if (_board) { EvoMotionEngine::release(_board, _remotePort); _board->motorBrake(_remotePort); return; }
     if (_motorPort == M5 || _motorPort == M6) return;
     driver.setPWM(_motorPins.power1, 4096, 0);
     driver.setPWM(_motorPins.power2, 4096, 0);
@@ -286,7 +287,7 @@ void EvoMotor::setHoldPower(uint16_t power)
 void EvoMotor::move(int speed)
 {
     speed = constrain(speed, -4095, 4095);
-    if (_board) { if (!_board->motorPower(_remotePort, _motorFlip ? -speed : speed)) _board->stopAll(); return; }
+    if (_board) { EvoMotionEngine::release(_board, _remotePort); if (!_board->motorPower(_remotePort, _motorFlip ? -speed : speed)) _board->stopAll(); return; }
     if (_motorPort == M5 || _motorPort == M6) return;
     driver.setPWMFreq(2500);
     if (speed > 0)

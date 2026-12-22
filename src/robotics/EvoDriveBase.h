@@ -6,8 +6,7 @@
 #ifndef EVO_DRIVEBASE_H
 #define EVO_DRIVEBASE_H
 
-#include "../motors/EvoMotor.h"
-#include "../motors/EvoMotorProfile.h"
+#include "EvoMotion.h"
 
 /**
  * @class EvoDriveBase
@@ -35,9 +34,9 @@
  * }
  * @endcode
  *
- * While a move runs, the board brakes between PWM pulses on every port that
- * receives a new power. Other motors therefore run faster at the same power
- * if they are commanded during a move.
+ * From begin() on, the board brakes between PWM pulses on every motor port.
+ * EvoMotor commands therefore turn a motor faster at the same power.
+ * For turns, arcs and continuous driving, see evo::DriveBase in EvoPybricks.h.
  */
 class EvoDriveBase
 {
@@ -104,44 +103,25 @@ public:
     bool straight(float distance, float topSpeed, float acceleration, float deceleration, bool blocking = true);
 
     /** @brief Checks whether a move is still running. */
-    bool isMoving() const { return _moving; }
+    bool isMoving() const { return !_group.done(); }
 
     /** @brief Brakes and ends the current move. */
     void stop();
 
-    /** @brief Distance covered by the last finished move in mm, from the encoders. */
-    float lastDistance() const { return _distance; }
+    /** @brief Distance covered since the last move started in mm, from the encoders. */
+    float lastDistance();
 
     /** @brief Top speed planned for the last move in mm/s, after any lowering. */
-    float lastTopSpeed() const { return _plannedSpeed; }
+    float lastTopSpeed() const { return _group.plannedSpeed(); }
 
     /** @brief Why the last call failed, or an empty string. */
-    const char *lastError() const { return _error; }
+    const char *lastError() const { return _group.error(); }
 
 private:
-    struct Motion
-    {
-        float topSpeed, acceleration, deceleration;
-    };
-
-    EvoMotor &_left, &_right;
-    EvoX1EV2 *_board = nullptr;
-    EvoMotorProfile _profile{};
-    bool _customProfile = false, _ready = false;
+    EvoMotionGroup _group;
     float _wheel = 0, _track = 0, _trim = 0;
-    Motion _motion{330, 400, 300}, _active{};
-    float _target = 0, _distance = 0, _plannedSpeed = 0;
-    volatile bool _moving = false, _abort = false, _ok = false;
-    const char *_error = "";
-
-    static void moveTask(void *parameter);
-    bool runMove();
-    bool fail(const char *reason);
-    bool start(float distance, const Motion &motion, bool blocking);
-    bool power(int left, int right);
-    bool brakeWheels();
-    bool readWheels(int32_t (&counts)[2]);
-    bool waitStill();
+    double _start = 0;
+    EvoMotionGroup::Limits _motion{330, 400, 300};
 };
 
 #endif

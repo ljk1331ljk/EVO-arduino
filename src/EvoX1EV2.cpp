@@ -151,7 +151,7 @@ bool EvoX1EV2::motorCounts(int32_t (&counts)[6]) {
     for(unsigned i=0;i<6;i++) counts[i]=(int32_t)evo_get32(reply+4*i);return true;
 }
 bool EvoX1EV2::resetMotorCount(uint8_t port) { return port>=1 && port<=6 && exchange(EVO_ZERO,port,nullptr,0); }
-bool EvoX1EV2::stopAll() { return exchange(EVO_STOP,0,nullptr,0); }
+bool EvoX1EV2::stopAll() { _stops=_stops+1; return exchange(EVO_STOP,0,nullptr,0); }
 bool EvoX1EV2::servoWriteMicroseconds(uint8_t port,uint16_t us) {
     if(!_begun || _updating || port<1 || port>4 || us<500 || us>2500) return false;
     unsigned i=port-1;

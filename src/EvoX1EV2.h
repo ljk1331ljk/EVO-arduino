@@ -15,6 +15,7 @@
  * Call begin() once before using outputs. One instance owns the SPI bus. */
 class EvoX1EV2 : public EvoBoardDisplay {
     friend class EvoMotor;
+    friend class EvoMotionEngine;
 public:
     static constexpr int Sck=41, Mosi=39, Miso=42, Cs=40, Reset=38, Ready=48;
     static constexpr int ServoEnable=21, Buzzer=14, Pixels=3, PixelCount=4;
@@ -80,6 +81,7 @@ private:
     bool _batchSupported=false,_slowDecaySupported=false;
     uint8_t _partition=255;
     bool _begun=false,_updating=false;
+    volatile uint32_t _stops=0; // stopAll() calls, seen by the motion controller
     uint16_t _sequence=0;
     uint32_t _version=0,_written=0,_imageSize=0;
     uint8_t _status=EVO_BAD_STATE;

@@ -73,7 +73,7 @@ enum MotorStop
  */
 class EvoMotor
 {
-    friend class EvoDriveBase;
+    friend class EvoMotionGroup;
 
 private:
     enum runMode

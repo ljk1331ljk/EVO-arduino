@@ -152,6 +152,7 @@ Library Showcases
    :maxdepth: 2
    :caption: Robotics
 
+   Robotics/Pybricks
    Robotics/EvoDriveBase
    Robotics/EvoMotorPair
    Robotics/EvoTrace
