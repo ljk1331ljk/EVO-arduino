@@ -3,13 +3,14 @@
  * @brief Pybricks-style sensors: ColorSensor, DistanceSensor, IMU, TouchSensor, EV3ColorSensor and Buttons.
  *
  * Sensors connect at the first reading. begin() is optional and tells whether
- * the sensor answers. Read I2C sensors and use the screen from one task only.
+ * the sensor answers. I2C sensors and the screen may be used from several tasks.
  */
 
 #ifndef EVO_SENSORS_H
 #define EVO_SENSORS_H
 
 #include "EvoParameters.h"
+#include "../robotics/EvoMotion.h"
 #include "../sensors/EV3ColorSensor.h"
 #include "../sensors/EV3TouchSensor.h"
 #include "../sensors/EvoRGBColorSensor.h"
@@ -67,8 +68,11 @@ namespace evo
         bool _ready = false;
     };
 
-    /** BNO055 orientation sensor on an I2C port. Used like hub.imu. Axes are those printed on the sensor. */
-    class IMU
+    /**
+     * BNO055 orientation sensor on an I2C port. Used like hub.imu. Axes are those
+     * printed on the sensor. robot.use_gyro(imu) makes a DriveBase steer by it.
+     */
+    class IMU : public EvoHeading
     {
     public:
         struct Tilt
@@ -95,12 +99,24 @@ namespace evo
         /** mm/s² along an axis, including gravity. */
         float acceleration(Axis axis);
 
+        /** Used by DriveBase: measures in the background from now on. */
+        bool startHeading() override;
+        bool latestHeading(double &degrees, uint32_t &us) override;
+
     private:
         I2CChannel _port;
+        uint8_t _address = 0;
         Adafruit_BNO055 *_sensor = nullptr;
         float _last = 0;
         double _turned = 0, _offset = 0;
-        bool select();
+        uint32_t _measuredUs = 0;
+        volatile bool _restarted = false;
+        TaskHandle_t _task = nullptr;
+        portMUX_TYPE _mux = portMUX_INITIALIZER_UNLOCKED;
+        bool read(uint8_t reg, uint8_t *data, int size);
+        bool vector(uint8_t reg, float scale, float (&v)[3]);
+        bool measure();
+        static void run(void *imu);
     };
 
     /** EV3 touch sensor on a LEGO sensor port of the EVOX1. */

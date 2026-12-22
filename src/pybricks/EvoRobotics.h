@@ -78,8 +78,9 @@ namespace evo
 
     /**
      * Two motors that drive a robot. Distances in mm, speeds in mm/s, angles in
-     * degrees. Positive is forward and clockwise. It uses the wheel encoders
-     * only, so it does not see wheel slip.
+     * degrees. Positive is forward and clockwise. The heading comes from the
+     * wheel encoders, which do not see wheel slip, or from a gyro after
+     * use_gyro(). All functions work the same way with both.
      */
     class DriveBase
     {
@@ -116,6 +117,15 @@ namespace evo
         /** Keeps driving until the next command. Turn rate in deg/s. */
         bool drive(float speed, float turn_rate);
 
+        /**
+         * Sets the gyro, for example an IMU, and uses it for the heading from now on.
+         * Stops the robot. Keep it still. The gyro must lie flat with its top up.
+         * A move ends with an error if the gyro stops answering.
+         */
+        bool use_gyro(EvoHeading &gyro);
+        /** Turns the gyro off, or on again after it was set. Stops the robot. */
+        bool use_gyro(bool on);
+
         bool stop() { return halt(Stop::COAST); }
         bool brake() { return halt(Stop::BRAKE); }
         bool hold() { return halt(Stop::HOLD); }
@@ -139,6 +149,7 @@ namespace evo
     private:
         Motor &_left, &_right;
         EvoMotionGroup _group;
+        EvoHeading *_gyro = nullptr;
         float _wheel, _track, _trim, _mmPerDegree;
         double _distance = 0, _angle = 0; // offsets
         Settings _settings;

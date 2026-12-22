@@ -144,6 +144,7 @@ namespace evo
 
     void Screen::clear()
     {
+        I2CGuard guard;
         U8G2 &d = start();
         _used = 0;
         d.clearBuffer();
@@ -158,6 +159,7 @@ namespace evo
             --_used;
         }
         strlcpy(_text[_used++], text, Columns);
+        I2CGuard guard;
         U8G2 &d = start();
         d.clearBuffer();
         for (int i = 0; i < _used; ++i)
@@ -167,6 +169,7 @@ namespace evo
 
     void Screen::draw_text(int x, int y, const char *text)
     {
+        I2CGuard guard;
         U8G2 &d = start();
         // Replace what was there instead of drawing over it.
         d.setDrawColor(0);
@@ -178,6 +181,7 @@ namespace evo
 
     void Screen::draw_pixel(int x, int y)
     {
+        I2CGuard guard;
         U8G2 &d = start();
         d.drawPixel(x, y);
         d.sendBuffer();
@@ -185,6 +189,7 @@ namespace evo
 
     void Screen::draw_line(int x1, int y1, int x2, int y2)
     {
+        I2CGuard guard;
         U8G2 &d = start();
         d.drawLine(x1, y1, x2, y2);
         d.sendBuffer();
@@ -194,6 +199,7 @@ namespace evo
     {
         const int x = min(x1, x2), y = min(y1, y2), w = abs(x2 - x1) + 1, h = abs(y2 - y1) + 1;
         r = constrain(r, 0, max(0, (min(w, h) - 2) / 2));
+        I2CGuard guard;
         U8G2 &d = start();
         if (fill)
             r ? d.drawRBox(x, y, w, h, r) : d.drawBox(x, y, w, h);
@@ -204,6 +210,7 @@ namespace evo
 
     void Screen::draw_circle(int x, int y, int r, bool fill)
     {
+        I2CGuard guard;
         U8G2 &d = start();
         fill ? d.drawDisc(x, y, r) : d.drawCircle(x, y, r);
         d.sendBuffer();

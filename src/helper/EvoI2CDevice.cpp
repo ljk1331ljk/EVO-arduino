@@ -9,7 +9,7 @@ I2CDevice &I2CDevice::getInstance(uint8_t muxAddress, int sda, int scl)
 
 // Private constructor
 I2CDevice::I2CDevice(uint8_t muxAddress, int sda, int scl)
-    : wire(Wire), muxAddr(muxAddress), initialized(false), sdaPin(sda), sclPin(scl)
+    : mutex(xSemaphoreCreateRecursiveMutex()), wire(Wire), muxAddr(muxAddress), initialized(false), sdaPin(sda), sclPin(scl)
 {
     initBus();
 }
@@ -48,6 +48,18 @@ bool I2CDevice::selectChannel(I2CChannel channel)
 uint8_t I2CDevice::getChannel()
 {
     return static_cast<uint8_t>(channelSelected) + 1;
+}
+
+void I2CDevice::lock()
+{
+    if (mutex)
+        xSemaphoreTakeRecursive(mutex, portMAX_DELAY);
+}
+
+void I2CDevice::unlock()
+{
+    if (mutex)
+        xSemaphoreGiveRecursive(mutex);
 }
 
 // Get I2C bus

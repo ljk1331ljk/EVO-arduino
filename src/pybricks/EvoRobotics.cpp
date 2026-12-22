@@ -184,7 +184,9 @@ namespace evo
     {
         if (!ready())
             return false;
-        return path(0, (absolute ? angle - this->angle() : angle) * _mmPerDegree, then, wait);
+        if (absolute)
+            return _group.turnTo((angle - _angle) * _mmPerDegree, turnLimits(), native(then), wait);
+        return path(0, angle * _mmPerDegree, then, wait);
     }
 
     bool DriveBase::arc(float radius, float angle, Stop then, bool wait)
@@ -202,6 +204,21 @@ namespace evo
     bool DriveBase::drive(float speed, float turn_rate)
     {
         return ready() && _group.drive(speed, turn_rate * _mmPerDegree, straightLimits(), turnLimits());
+    }
+
+    bool DriveBase::use_gyro(EvoHeading &gyro)
+    {
+        if (!ready() || !_group.useGyro(&gyro))
+            return false;
+        _gyro = &gyro;
+        return true;
+    }
+
+    bool DriveBase::use_gyro(bool on)
+    {
+        if (on && !_gyro)
+            return _group.fail("set the gyro first: use_gyro(imu)");
+        return ready() && _group.useGyro(on ? _gyro : nullptr);
     }
 
     bool DriveBase::halt(Stop how) { return ready() && _group.halt(native(how)); }

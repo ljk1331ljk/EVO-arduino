@@ -15,6 +15,9 @@ namespace
     constexpr int MaxPower = 4000, BackPower = 600;           // little reverse power slows a wheel
     constexpr int HoldPower = 2500;
     constexpr int StillTicks = 5;
+    constexpr float GyroDelay = 0.015f;                       // s, from a rotation to its reading
+    constexpr float GyroBlend = 0.1f, GyroBlendStill = 0.03f; // s, how fast the gyro corrects the encoders
+    constexpr uint32_t GyroTimeout = 500000;                  // us. A screen update may delay readings by 0.1 s
 
     EvoX1EV2 *board = nullptr;
     EvoMotionGroup *owner[EVO_MOTOR_PORTS] = {};
@@ -27,6 +30,7 @@ namespace
     int failures = 0;
 
     const char NoAnswer[] = "the motor controller does not answer";
+    const char NoGyro[] = "the gyro does not answer";
 
     float slew(float now, float goal, const EvoMotionGroup::Limits &limits, float dt)
     {
@@ -264,19 +268,24 @@ bool EvoMotionGroup::accept(const Request &request, bool wait)
 
 bool EvoMotionGroup::move(float c, float h, const Limits &limits, MotorStop then, bool wait)
 {
-    return accept({c, h, 0, limits, then, false}, wait);
+    return accept({c, h, 0, limits, then, false, false}, wait);
+}
+
+bool EvoMotionGroup::turnTo(double h, const Limits &limits, MotorStop then, bool wait)
+{
+    return accept({0, h, 0, limits, then, false, true}, wait);
 }
 
 bool EvoMotionGroup::moveTo(double c, const Limits &limits, MotorStop then, bool wait)
 {
-    return accept({c, 0, 0, limits, then, true}, wait);
+    return accept({c, 0, 0, limits, then, true, false}, wait);
 }
 
 bool EvoMotionGroup::moveFor(float seconds, float direction, const Limits &limits, MotorStop then, bool wait)
 {
     if (!(seconds >= 0.05f && seconds <= 86400))
         return fail("the time is out of range");
-    return accept({direction, 0, seconds, limits, then, false}, wait);
+    return accept({direction, 0, seconds, limits, then, false, false}, wait);
 }
 
 bool EvoMotionGroup::drive(float c, float h, const Limits &straight, const Limits &turn)
@@ -411,7 +420,72 @@ bool EvoMotionGroup::position(double &c, double &h)
         travel[1] = travel[0];
     c = (travel[0] + travel[1]) / 2;
     h = (travel[0] - travel[1]) / 2;
+    // While idle nobody updates _shift, but the robot may be turned by hand.
+    double degrees;
+    uint32_t us;
+    EvoHeading *gyro = _gyro;
+    if (gyro && !active() && gyro->latestHeading(degrees, us))
+        h = degrees * _sideMax - _gyroZero;
+    else
+        h += _shift;
     return true;
+}
+
+bool EvoMotionGroup::useGyro(EvoHeading *gyro)
+{
+    if (_count != 2 || !halt(COAST))
+        return false;
+    for (uint32_t start = millis(); active() && millis() - start < 200;)
+        delay(1);
+    double c, h, degrees = 0;
+    uint32_t us;
+    if (active() || !position(c, h))
+        return fail(NoAnswer);
+    if (gyro && (!gyro->startHeading() || !gyro->latestHeading(degrees, us)))
+        return fail(NoGyro);
+    if (!EvoMotionEngine::lock())
+        return fail(NoAnswer);
+    // Continue from the present heading.
+    _gyro = nullptr;
+    EvoMotionEngine::unlock();
+    double wheelsC, wheelsH;
+    if (!position(wheelsC, wheelsH))
+        return fail(NoAnswer);
+    _shift += h - wheelsH;
+    _gyroZero = degrees * _sideMax - h;
+    _gyro = gyro;
+    return true;
+}
+
+// Returns why the gyro cannot be used, or nullptr.
+const char *EvoMotionGroup::mergeGyro(double encoderH, uint32_t now, float dt)
+{
+    double degrees;
+    uint32_t us;
+    if (!_gyro->latestHeading(degrees, us) || int32_t(now - us) > int32_t(GyroTimeout))
+        return NoGyro;
+    if (us != _gyroUs || _fresh)
+    {
+        _gyroUs = us;
+        // Compare with where the encoders were when the gyro measured.
+        const float rate = (_wheels[0].shown - _wheels[1].shown) / 2 / _rpmPerSpeed;
+        const float age = constrain(int32_t(now - us) * 1e-6f, 0.f, 0.2f) + GyroDelay;
+        const double shift = degrees * _sideMax - _gyroZero - (encoderH - (_fresh ? 0 : rate * age));
+        if (_fresh)
+        {
+            _shift = _slowShift = shift;
+            _slowH = encoderH;
+        }
+        else
+            _shift += dt / ((_quiet ? GyroBlendStill : GyroBlend) + dt) * (shift - _shift);
+    }
+    const float slow = dt / (2 + dt);
+    _slowShift += slow * (_shift - _slowShift);
+    _slowH += slow * (encoderH - _slowH);
+    // A gyro that is upside down or stuck would make the robot spin.
+    if (fabs(_shift - _slowShift) > 20 * _sideMax + 0.5 * fabs(encoderH - _slowH))
+        return "the gyro and the wheels disagree: mount the gyro flat, with its top up";
+    return nullptr;
 }
 
 void EvoMotionGroup::velocity(float &c, float &h) const
@@ -508,7 +582,7 @@ void EvoMotionGroup::beginMove()
     }
     else
     {
-        double c = r.absolute ? r.c - _baseC : r.c, h = r.h;
+        double c = r.absolute ? r.c - _baseC : r.c, h = r.absoluteTurn ? r.h - _baseH : r.h;
         if (fabs(h) < 1e-6 || fabs(c) < 1e-6)
         {
             // Straight or turn: count from where the command was given, even if
@@ -675,7 +749,7 @@ void EvoMotionGroup::holdStep(float dt, int32_t (&out)[2])
             goal = goal < 0 ? -5 : 5;
         out[w] = _wheels[w].control(profile, goal, 0, dt, _trackSpeed ? MaxPower : HoldPower);
     }
-    if (_landing && ((!_correcting[0] && !_correcting[1] && _quiet >= 2) || _lastUs - _landUs > 500000))
+    if (_landing && ((!_correcting[0] && !_correcting[1] && _quiet >= (_gyro ? 8 : 2)) || _lastUs - _landUs > 500000))
         finish(true, "", HOLD);
 }
 
@@ -707,7 +781,11 @@ void EvoMotionGroup::tick(const int32_t (&counts)[6], int32_t (&duties)[6])
     _nowC = (travel[0] + travel[1]) / 2;
     _nowH = (travel[0] - travel[1]) / 2;
     _quiet = still && !_fresh ? _quiet + 1 : 0;
+    const char *problem = _gyro ? mergeGyro(_nowH, us, dt) : nullptr;
+    _nowH += _shift;
     _fresh = false;
+    if (problem && _state != Release && _state != Power)
+        finish(false, problem, BRAKE);
 
     int32_t out[2] = {EVO_DUTY_BRAKE, EVO_DUTY_BRAKE};
     if (_state == Settle && _quiet >= StillTicks)

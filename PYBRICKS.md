@@ -57,9 +57,29 @@ A blocked move ends with "a wheel stalled" instead of pushing forever. `run_time
 | `stop()`, `brake()`, `hold()`, `done()`, `stalled()` | Same |
 | `distance()`, `angle()`, `state()`, `reset()` | Same |
 | `settings(speed, acceleration, turn_rate, turn_acceleration)` | Same. With two values, turns follow at 60 % of the wheel speed |
-| `use_gyro()` | Left out: the robot drives on its wheel encoders only |
+| `use_gyro(True)` | `use_gyro(imu)` once to set the gyro and turn it on, then `use_gyro(false)` and `use_gyro(true)`. See below |
 
 Speed follows an S-curve. The acceleration is its peak. New moves start from the target that was held, so small errors do not add up. A move given while the robot drives slows down to a stop first, and still ends at the right distance.
+
+### Driving with the gyro
+
+The robot uses its wheel encoders until you set a gyro. After that `straight()`, `turn()`, `arc()`, `drive()`, `angle()` and `hold()` work the same way, but take the heading from the gyro:
+
+```cpp
+IMU imu(I2C4);
+
+hub.begin();
+if (!robot.use_gyro(imu)) Serial.println(robot.last_error());
+robot.straight(250);
+robot.turn(90);
+robot.use_gyro(false);   // wheel encoders again
+```
+
+- Mount the gyro flat with its top up, and keep the robot still when it starts. `imu.ready()` tells when the gyro is calibrated.
+- Distances still come from the encoders. Set `axle_track` and `trim` well anyway, because the gyro only corrects what is left.
+- While the robot holds, it turns back when you turn it by hand. Use `stop()` before you pick it up.
+- A move ends with an error if the gyro stops answering for half a second, or if it disagrees with the wheels by far, for example because it is upside down.
+- The gyro is read in the background. The sensors and the screen of `EvoPybricks.h` share the I2C bus with it. Around other I2C code, such as `EvoHuskyLens` or `hub.board.display`, put `I2CGuard guard;` at the start of the block.
 
 ## Hub
 

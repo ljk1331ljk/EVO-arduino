@@ -11,6 +11,18 @@
 
 /// @cond INTERNAL
 
+/** A gyro that measures in the background, so that the controller never waits for it. */
+class EvoHeading
+{
+public:
+    virtual bool startHeading() = 0;
+    /** Newest angle in degrees, clockwise positive, without wrapping, and its micros(). False if the gyro failed. */
+    virtual bool latestHeading(double &degrees, uint32_t &us) = 0;
+
+protected:
+    ~EvoHeading() = default;
+};
+
 /** Speed rises on a smoothstep, cruises, and falls on a smoothstep. */
 struct EvoSCurve
 {
@@ -59,10 +71,14 @@ public:
     void setRobot(float diameter, float spacing, float trim);
     bool begin();
     bool ready() const { return _ready; }
+    /** Takes the heading from a gyro, or from the wheels again with nullptr. Stops the robot. The heading does not jump. */
+    bool useGyro(EvoHeading *gyro);
+    bool usesGyro() const { return _gyro; }
 
     /** Moves along c and h together. When only one of them is used, it is measured from where the command was given. */
     bool move(float c, float h, const Limits &limits, MotorStop then, bool wait);
     bool moveTo(double c, const Limits &limits, MotorStop then, bool wait);
+    bool turnTo(double h, const Limits &limits, MotorStop then, bool wait);
     bool moveFor(float seconds, float direction, const Limits &limits, MotorStop then, bool wait);
     /** Keeps going until the next command. */
     bool drive(float c, float h, const Limits &straight, const Limits &turn);
@@ -100,7 +116,7 @@ private:
         float seconds;
         Limits limits;
         MotorStop then;
-        bool absolute;
+        bool absolute, absoluteTurn;
     };
 
     EvoWheel _wheels[2];
@@ -129,6 +145,14 @@ private:
     float _trackSpeed = 0;
     bool _landing = false; // the move is still closing its last mm
     uint32_t _landUs = 0;
+
+    // h is the lead measured by the encoders plus _shift. The gyro corrects
+    // _shift slowly, so its delay does not matter to the fast wheel control.
+    EvoHeading *volatile _gyro = nullptr;
+    double _gyroZero = 0, _shift = 0;  // mm
+    double _slowShift = 0, _slowH = 0; // about 2 s behind, to notice a gyro that cannot be right
+    uint32_t _gyroUs = 0;
+    const char *mergeGyro(double encoderH, uint32_t us, float dt);
 
     uint8_t mask() const;
     bool submit(State state, bool pending, bool wait);
