@@ -13,6 +13,7 @@
 #include "motors/EvoMotor.h"
 #include "motors/EvoServo.h"
 
+#include "robotics/EvoDriveBase.h"
 #include "robotics/EvoMotorPair.h"
 #include "robotics/EvoTrace.h"
 

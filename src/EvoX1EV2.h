@@ -14,6 +14,7 @@
  * Pins are ESP32 GPIO numbers unless named Rp*. Motors use raw duty, not deg/s.
  * Call begin() once before using outputs. One instance owns the SPI bus. */
 class EvoX1EV2 : public EvoBoardDisplay {
+    friend class EvoMotor;
 public:
     static constexpr int Sck=41, Mosi=39, Miso=42, Cs=40, Reset=38, Ready=48;
     static constexpr int ServoEnable=21, Buzzer=14, Pixels=3, PixelCount=4;
@@ -34,6 +35,16 @@ public:
     void setRGB(int r, int g, int b);
     /** Motor ports 1..6; duty -4095..4095; zero coasts. */
     bool motorPower(uint8_t port,int duty);
+    // Bit 0 selects M1. Only selected duty entries are applied. All six
+    // signed counts are returned in port order from one encoder snapshot.
+    bool motorBatch(uint8_t mask, const int32_t (&duties)[6], int32_t (&counts)[6]);
+    bool supportsMotorBatch() const { return _batchSupported; }
+    // Brake instead of coast between PWM pulses: more linear at low speed. Off
+    // after begin(). Needs RP firmware 1.3; false if unsupported. Duty/speed
+    // curves differ between the two modes, so recalibrate after changing it.
+    bool motorSlowDecay(bool on);
+    bool supportsSlowDecay() const { return _slowDecaySupported; }
+    uint8_t firmwarePartition() const { return _partition; }
     bool motorBrake(uint8_t port);
     bool motorCounts(int32_t (&counts)[6]);
     bool resetMotorCount(uint8_t port);
@@ -45,6 +56,9 @@ public:
     /** Call periodically (<250 ms) while running motors to maintain the 500 ms lease. */
     bool heartbeat() { return connected(); }
     uint32_t firmwareVersion() const { return _version; }
+    /** SPI clock to the RP2354B in Hz, 26.67 MHz by default. 40 MHz corrupts replies.
+     * Lower it if exchanges fail. Every frame is protected by a CRC. */
+    void setSpiFrequency(uint32_t hz) { _spiHz = hz; }
     uint8_t lastStatus() const { return _status; }
     /** Accept a TBYB image only after checking version/protocol and outputs. */
     bool confirmFirmware();
@@ -61,7 +75,10 @@ private:
     bool waitReady(bool state,uint32_t timeout);
     Adafruit_NeoPixel rgb{PixelCount, Pixels, NEO_GRB + NEO_KHZ800};
     SPIClass &_spi;
+    uint32_t _spiHz=26666666;
     SemaphoreHandle_t _mutex=nullptr;
+    bool _batchSupported=false,_slowDecaySupported=false;
+    uint8_t _partition=255;
     bool _begun=false,_updating=false;
     uint16_t _sequence=0;
     uint32_t _version=0,_written=0,_imageSize=0;

@@ -8,6 +8,7 @@ EvoMotor::EvoMotor(EvoX1EV2 &board, MotorPort port, MotorType type, bool flip)
 
 EvoMotor::EvoMotor(MotorPort motorPort, MotorType motorType, bool motorFlip)
 {
+    _motorType = motorType;
     switch (motorType)
     {
     case GENERICWITHENCODER:
@@ -468,7 +469,11 @@ void EvoMotor::pauseMotorTask()
     if (!this->motorTaskSuspended)
     {
         this->motorTaskSuspended = true;
+        // Do not suspend the worker in the middle of an SPI exchange: it would
+        // keep the bus locked for every other motor.
+        bool locked = _board && xSemaphoreTake(_board->_mutex, pdMS_TO_TICKS(2000)) == pdTRUE;
         vTaskSuspend(this->motorTaskHandle);
+        if (locked) xSemaphoreGive(_board->_mutex);
     }
 }
 

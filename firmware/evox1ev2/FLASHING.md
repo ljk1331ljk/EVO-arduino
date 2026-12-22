@@ -62,11 +62,11 @@ After flashing, upload `examples/EvoX1EV2/Basic/Basic.ino` to the ESP32 using th
 
 The easiest route uses an update image embedded in the ESP32 sketch, so no filesystem upload tool is needed.
 
-1. For the supplied first update, open `examples/EvoX1EV2/EmbeddedSpiFirmwareUpdate/EmbeddedSpiFirmwareUpdate.ino`. Its generated `firmware-image.h` already contains the matching version 1.1 image.
+1. For the supplied first update, open `examples/EvoX1EV2/EmbeddedSpiFirmwareUpdate/EmbeddedSpiFirmwareUpdate.ino`. Its generated `firmware-image.h` already contains the matching version 1.3 image.
 2. Upload that sketch to the **ESP32**, using its usual board/port settings. Open Serial Monitor at **115200 baud**. The sketch runs the update once after startup.
 3. Keep power connected. The ESP32 streams the image over SPI, the RP verifies and commits the inactive flash slot, then trial-boots the new image.
 4. Wait for **`Update installed and confirmed.`** This message means the expected firmware version responded and the ROM accepted it. If the sketch reports a rejected/failed transfer, resolve the error before retrying. If trial confirmation fails, leave power on for the ROM watchdog to revert to the old image, then reconnect and check the version.
-5. Upload your normal ESP32 application again. The provided Basic and MotorAndServo sketches accept factory 1.0 and update 1.1. Future application versions should check their expected RP firmware version before confirming a new image.
+5. Upload your normal ESP32 application again. The provided Basic and MotorAndServo sketches accept factory 1.0 and updates 1.1 and 1.3. `EvoDriveBase` needs 1.3. Future application versions should check their expected RP firmware version before confirming a new image.
 
 The updater refuses to reflash the same or an older version. First-flash/SWD is still the recovery path if neither application image can boot.
 
@@ -75,9 +75,9 @@ The updater refuses to reflash the same or an older version. First-flash/SWD is 
 From `EVO-arduino/firmware/evox1ev2`, with `PICO_SDK_PATH`, CMake, Ninja and the ARM toolchain configured:
 
 ```sh
-cmake -S . -B build-update -G Ninja -DEVO_TRY_BEFORE_BUY=ON -DEVO_VERSION_MINOR=2 -DPICO_NO_PICOTOOL=1
+cmake -S . -B build-update -G Ninja -DEVO_TRY_BEFORE_BUY=ON -DEVO_VERSION_MINOR=4 -DPICO_NO_PICOTOOL=1
 cmake --build build-update
-node tools/pack-image.mjs build-update/evox1ev2.bin update.bin firmware-image.h 0x00010002
+node tools/pack-image.mjs build-update/evox1ev2.bin update.bin firmware-image.h 0x00010004
 node tools/embed-image.mjs update.bin firmware-image.h ../../examples/EvoX1EV2/EmbeddedSpiFirmwareUpdate/firmware-image.h
 ```
 

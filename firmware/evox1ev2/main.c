@@ -22,7 +22,7 @@ static const uint8_t tach_pins[6][2]={{10,11},{8,9},{18,19},{16,17},{20,21},{22,
 static volatile uint32_t counts[6];
 static uint8_t encoder_state[6];
 static uint64_t last_command;
-static bool update_active, reboot_pending, confirmed;
+static bool update_active, reboot_pending, confirmed, slow_decay;
 static uint32_t target_offset, image_size, image_crc, received, running_crc;
 static uint8_t first_sector[4096] __attribute__((aligned(4)));
 static uint8_t workarea[4096] __attribute__((aligned(4)));
@@ -80,7 +80,11 @@ static bool transfer(const uint8_t *tx,uint8_t *rx,bool response) {
 }
 static int flash_op(unsigned op,uint32_t address,uint32_t size,uint8_t *data) {
     cflash_flags_t flags={.flags=(op<<CFLASH_OP_LSB)|(CFLASH_SECLEVEL_VALUE_SECURE<<CFLASH_SECLEVEL_LSB)|(CFLASH_ASPACE_VALUE_STORAGE<<CFLASH_ASPACE_LSB)};
-    return rom_flash_op(flags,XIP_BASE+address,size,data);
+    /* The encoder interrupt runs from flash, which is unreadable meanwhile. */
+    uint32_t saved=save_and_disable_interrupts();
+    int result=rom_flash_op(flags,XIP_BASE+address,size,data);
+    restore_interrupts(saved);
+    return result;
 }
 static bool inactive_slot(uint32_t *offset) {
     boot_info_t info;resident_partition_t partition;
@@ -91,19 +95,61 @@ static bool inactive_slot(uint32_t *offset) {
     *offset=first*4096u;
     return (last-first+1)*4096u==SLOT_SIZE && *offset==(info.partition==0?SLOT_B:SLOT_A);
 }
+static void apply_duty(unsigned i,int32_t duty) {
+    /* DRV8833 inputs: one high drives, both low coast, both high brake.
+     * Fast decay: driving input pulsed, other low (coasts between pulses).
+     * Slow decay: driving input high, other pulsed (brakes between pulses).
+     * Zero coasts in both modes. Both inputs share a PWM slice, so one write
+     * changes them together at the end of the PWM period. */
+    uint16_t level[2]={0,0};
+    if(duty==INT32_MIN) level[0]=level[1]=4096;
+    else if(duty) {
+        unsigned drive=duty<0;uint16_t size=(uint16_t)(duty<0?-duty:duty);
+        if(slow_decay) { level[drive]=4096;level[!drive]=(uint16_t)(4096-size); }
+        else level[drive]=size;
+    }
+    pwm_set_both_levels(pwm_gpio_to_slice_num(power_pins[i][0]),level[0],level[1]);
+}
+static void snapshot_counts(uint8_t *reply) {
+    uint32_t saved=save_and_disable_interrupts();
+    for (unsigned i=0; i<EVO_MOTOR_PORTS; ++i) evo_put32(reply+4*i,counts[i]);
+    restore_interrupts(saved);
+}
 static unsigned command(const uint8_t *request,uint8_t *reply) {
     uint8_t cmd=request[5];uint32_t arg=evo_get32(request+8);uint16_t len=evo_get16(request+12);const uint8_t *data=request+16;
     if(!evo_frame_valid(request)) return EVO_BAD_FRAME;
     if(cmd==EVO_INFO && len==0) {
         evo_put32(reply,EVO_FIRMWARE_VERSION);reply[4]=6;reply[5]=4;
         boot_info_t info;if(rom_get_boot_info(&info)) reply[6]=(uint8_t)info.partition;
-        reply[7]=confirmed;return EVO_OK;
+        reply[8]=EVO_CAP_MOTOR_BATCH|EVO_CAP_SLOW_DECAY;reply[9]=slow_decay;reply[7]=confirmed;return EVO_OK;
     }
     if(cmd==EVO_STOP && len==0) { stop_motors();return EVO_OK; }
     if(cmd==EVO_COUNTS && len==0) {
-        uint32_t saved=save_and_disable_interrupts();
-        for(unsigned i=0;i<6;i++) { evo_put32(reply+4*i,counts[i]); }
-        restore_interrupts(saved);return EVO_OK;
+        snapshot_counts(reply);return EVO_OK;
+    }
+    if(cmd==EVO_MOTOR_BATCH) {
+        if(update_active) return EVO_BAD_STATE;
+        if(!arg || (arg & ~EVO_MOTOR_MASK) || len!=4u*(unsigned)__builtin_popcount(arg))
+            return EVO_BAD_ARGUMENT;
+        int32_t duties[EVO_MOTOR_PORTS];
+        unsigned offset=0;
+        for(unsigned i=0;i<EVO_MOTOR_PORTS;++i) {
+            if(!(arg & (1u<<i))) continue;
+            int32_t duty=(int32_t)evo_get32(data+offset);
+            if(duty!=EVO_DUTY_BRAKE && (duty < -4095 || duty > 4095)) return EVO_BAD_ARGUMENT;
+            duties[i]=duty;
+            offset+=4;
+        }
+        for(unsigned i=0;i<EVO_MOTOR_PORTS;++i)
+            if(arg & (1u<<i)) apply_duty(i,duties[i]);
+        gpio_put(NSLEEP,1);
+        snapshot_counts(reply);
+        return EVO_OK;
+    }
+    /* Off after every reset. Takes effect with each port's next duty. */
+    if(cmd==EVO_SLOW_DECAY && len==0 && !update_active) {
+        if(arg>1) return EVO_BAD_ARGUMENT;
+        slow_decay=arg!=0;return EVO_OK;
     }
     if(cmd==EVO_ZERO && len==0 && arg>=1 && arg<=6 && !update_active) {
         uint32_t saved=save_and_disable_interrupts();counts[arg-1]=0;restore_interrupts(saved);return EVO_OK;
@@ -112,10 +158,7 @@ static unsigned command(const uint8_t *request,uint8_t *reply) {
         int32_t duty=(int32_t)evo_get32(data);
         if(duty!=INT32_MIN && (duty < -4095 || duty>4095)) return EVO_BAD_ARGUMENT;
         unsigned i=arg-1;
-        /* Clear both inputs before reversing; brake uses both inputs high. */
-        pwm_set_gpio_level(power_pins[i][0],0);pwm_set_gpio_level(power_pins[i][1],0);
-        if(duty==INT32_MIN) { pwm_set_gpio_level(power_pins[i][0],4096);pwm_set_gpio_level(power_pins[i][1],4096); }
-        else pwm_set_gpio_level(power_pins[i][duty<0],(uint16_t)(duty<0?-duty:duty));
+        apply_duty(i,duty);
         gpio_put(NSLEEP,1);return EVO_OK;
     }
     if(cmd==EVO_CONFIRM && len==0 && !update_active) {

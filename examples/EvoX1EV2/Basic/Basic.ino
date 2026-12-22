@@ -7,8 +7,10 @@ void setup() {
     Serial.println("RP2354B did not respond; check initial SWD firmware.");
     while (true) delay(1000);
   }
-  // Explicitly accept only the version this sketch was tested with.
-  if ((board.firmwareVersion() != 0x00010000 && board.firmwareVersion() != 0x00010001) || !board.confirmFirmware()) {
+  // Explicitly accept only the versions this sketch was tested with.
+  uint32_t version = board.firmwareVersion();
+  bool tested = version == 0x00010000 || version == 0x00010001 || version == 0x00010003;
+  if (!tested || !board.confirmFirmware()) {
     while (true) delay(1000);
   }
   board.servoWrite(1, 90);

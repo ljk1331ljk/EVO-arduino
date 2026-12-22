@@ -2,6 +2,8 @@
 #include <Wire.h>
 #include <esp_arduino_version.h>
 #include <string.h>
+#include <esp32-hal-spi.h>
+#include <soc/gpio_struct.h>
 
 static const uint8_t servoPins[4]={16,15,9,8};
 static EvoX1EV2 *selectedMotorBoard = nullptr;
@@ -12,7 +14,12 @@ EvoX1EV2::~EvoX1EV2() {
 }
 bool EvoX1EV2::waitReady(bool state,uint32_t timeout) {
     uint32_t start=millis();
-    while(bool(digitalRead(Ready))!=state) { if(millis()-start>=timeout) return false; delay(1); }
+    uint32_t fast=micros();
+    while(bool(digitalRead(Ready))!=state) {
+        if(millis()-start>=timeout) return false;
+        // Replies normally take well under 2 ms. Sleep only for slow flash commands.
+        if(micros()-fast<2000) delayMicroseconds(2); else delay(1);
+    }
     return true;
 }
 bool EvoX1EV2::begin(bool resetController) {
@@ -58,14 +65,29 @@ float EvoX1EV2::getBottomBattery() {
     return _charger.getADC_VCELLBOT();
 }
 
+// The RP SPI slave needs chip select high between bytes. Direct registers keep
+// that gap near 0.1 us; a frame then takes under 1 ms instead of over 3 ms.
+static inline uint8_t transferByte(SPIClass &spi, uint8_t out) {
+#if CONFIG_IDF_TARGET_ESP32S3
+    constexpr uint32_t cs = 1u << (EvoX1EV2::Cs - 32);
+    GPIO.out1_w1tc.val = cs;
+    uint8_t in = spiTransferByteNL(spi.bus(), out);
+    GPIO.out1_w1ts.val = cs;
+    uint32_t start = ESP.getCycleCount();
+    while (ESP.getCycleCount() - start < 24) {}
+#else
+    digitalWrite(EvoX1EV2::Cs, LOW);
+    delayMicroseconds(1);
+    uint8_t in = spi.transfer(out);
+    digitalWrite(EvoX1EV2::Cs, HIGH);
+    delayMicroseconds(2);
+#endif
+    return in;
+}
 void EvoX1EV2::transferFrame(const uint8_t *tx, uint8_t *rx) {
-    _spi.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+    _spi.beginTransaction(SPISettings(_spiHz, MSBFIRST, SPI_MODE0));
     for (size_t i = 0; i < EVO_FRAME_SIZE; ++i) {
-        digitalWrite(Cs, LOW);
-        delayMicroseconds(1);
-        rx[i] = _spi.transfer(tx[i]);
-        digitalWrite(Cs, HIGH);
-        delayMicroseconds(2); // Give the RP SPI slave a distinct deselect interval.
+        rx[i] = transferByte(_spi, tx[i]);
     }
     _spi.endTransaction();
 }
@@ -93,6 +115,9 @@ bool EvoX1EV2::exchange(uint8_t command,uint32_t arg,const uint8_t *data,uint16_
 bool EvoX1EV2::connected() {
     uint8_t reply[EVO_PAYLOAD_SIZE];
     if(!exchange(EVO_INFO,0,nullptr,0,reply)) return false;
+    _batchSupported=(reply[8] & EVO_CAP_MOTOR_BATCH)!=0;
+    _slowDecaySupported=(reply[8] & EVO_CAP_SLOW_DECAY)!=0;
+    _partition=reply[6];
     _version=evo_get32(reply);return reply[4]==6 && reply[5]==4;
 }
 bool EvoX1EV2::motorPower(uint8_t port,int duty) {
@@ -100,6 +125,23 @@ bool EvoX1EV2::motorPower(uint8_t port,int duty) {
     uint8_t payload[4];evo_put32(payload,(uint32_t)(int32_t)duty);
     return exchange(EVO_MOTOR,port,payload,4);
 }
+bool EvoX1EV2::motorBatch(uint8_t mask, const int32_t (&duties)[6], int32_t (&counts)[6]) {
+    if (!_batchSupported || _updating || !mask || (mask & ~EVO_MOTOR_MASK)) return false;
+    uint8_t payload[4 * EVO_MOTOR_PORTS], reply[EVO_PAYLOAD_SIZE];
+    unsigned size=0;
+    for (unsigned i=0; i<EVO_MOTOR_PORTS; ++i) {
+        if (!(mask & (1u<<i))) continue;
+        int32_t duty=duties[i];
+        if (duty!=EVO_DUTY_BRAKE && (duty < -4095 || duty > 4095)) return false;
+        evo_put32(payload+size,(uint32_t)duty);
+        size+=4;
+    }
+    if (!exchange(EVO_MOTOR_BATCH,mask,payload,size,reply)) return false;
+    for (unsigned i=0; i<EVO_MOTOR_PORTS; ++i)
+        counts[i]=(int32_t)evo_get32(reply+4*i);
+    return true;
+}
+bool EvoX1EV2::motorSlowDecay(bool on) { return _slowDecaySupported && !_updating && exchange(EVO_SLOW_DECAY,on,nullptr,0); }
 bool EvoX1EV2::motorBrake(uint8_t port) {
     if(_updating || port<1 || port>6) return false;
     uint8_t payload[4];evo_put32(payload,0x80000000u);return exchange(EVO_MOTOR,port,payload,4);

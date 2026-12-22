@@ -45,7 +45,7 @@ EvoServo servo(board, SERVO1, SG90);
 
 void setup() {
     if (!board.begin()) return;
-    if (board.firmwareVersion() != 0x00010000 && board.firmwareVersion() != 0x00010001) return;
+    if (board.firmwareVersion() != 0x00010000 && board.firmwareVersion() != 0x00010001 && board.firmwareVersion() != 0x00010003) return;
     if (!board.confirmFirmware()) return;
     motor.begin();
     servo.begin();
@@ -89,12 +89,42 @@ Requires Pico SDK 2.3.1, CMake, Ninja (or another CMake generator) and an Arm co
 ```sh
 cmake -S . -B build-factory -G Ninja -DEVO_TRY_BEFORE_BUY=OFF -DEVO_VERSION_MINOR=0 -DPICO_NO_PICOTOOL=1
 cmake --build build-factory
-cmake -S . -B build-update -G Ninja -DEVO_TRY_BEFORE_BUY=ON -DEVO_VERSION_MINOR=1 -DPICO_NO_PICOTOOL=1
+cmake -S . -B build-update -G Ninja -DEVO_TRY_BEFORE_BUY=ON -DEVO_VERSION_MINOR=3 -DPICO_NO_PICOTOOL=1
 cmake --build build-update
 picotool partition create partitions.json partitions.bin -t bin
 ```
 
-The factory image must have TBYB **off** so it can boot normally after first programming. Update images must have TBYB **on**. Version metadata is embedded in the ROM image definition. Factory is 1.0; the first update is 1.1. Increment `EVO_VERSION_MINOR` for each later update so normal boot selection is unambiguous.
+The factory image must have TBYB **off** so it can boot normally after first programming. Update images must have TBYB **on**. Version metadata is embedded in the ROM image definition. Factory is 1.0; the current update is 1.3. Increment `EVO_VERSION_MINOR` for each later update so normal boot selection is unambiguous.
+
+## Straight S-curve moves (firmware 1.3)
+
+`EvoDriveBase` drives a two-wheel robot a set distance on its encoders, at 100 Hz. Program `examples/EvoX1EV2/EmbeddedSpiFirmwareUpdate` once first; `begin()` reports an error on older firmware.
+
+```cpp
+EvoX1EV2 board;
+EvoMotor left(M1, EVOMotor300, true), right(M2, EVOMotor300);
+EvoDriveBase robot(left, right);
+// after begin() of the board and both motors:
+robot.setRobot(64, 124, 0.0195);   // wheel diameter mm, wheel spacing mm, trim
+robot.setMotion(330, 400, 300);    // top speed mm/s, acceleration, deceleration mm/s^2
+robot.straight(250);
+robot.straight(-250, 150, 400, 300); // motion for this move only
+```
+
+| Set | When | Values |
+|---|---|---|
+| Motor profile | Once per motor type and supply voltage | `offset`, `perRpm`, `perAccel` in `src/motors/EvoMotorProfile.h` |
+| Robot | Once per robot | Wheel diameter, wheel spacing, trim |
+| Motion | Per robot or per move | Top speed, acceleration, deceleration |
+
+- The top speed is lowered when the distance is too short to reach it. `lastTopSpeed()` returns the speed used.
+- Trim is the left wheel's travel per turn over the right's, minus 1. Raise it if the robot drifts right going forward.
+- Encoders cannot see wheel slip, so the real heading also depends on the floor and wheels.
+- The gains were tuned on one robot (64 mm wheels, 124 mm spacing).
+
+To profile a new motor type, raise the wheels, enable `motorSlowDecay(true)` and hold several constant powers in both directions. Fit `power = offset + perRpm * rpm` to the steady speeds, then find `perAccel` from speed steps. Average the motors, then add the profile and a case in `EvoMotorProfile.h`, or pass it to `setMotorProfile()`.
+
+Firmware 1.3 also adds `motorBatch()`, which sets several motors and reads all counts in one message, and `motorSlowDecay()`, which brakes instead of coasting between PWM pulses.
 
 ## First programming over SWD
 
@@ -115,7 +145,7 @@ No hardware has been programmed by this change.
 
 1. Build a TBYB update image and pad it to a flash page. CRC covers the padded bytes:
 
-   `node tools/pack-image.mjs build-update/evox1ev2.bin evox1ev2.bin firmware-image.h 0x00010001`
+   `node tools/pack-image.mjs build-update/evox1ev2.bin evox1ev2.bin firmware-image.h 0x00010003`
 
 2. Put the padded BIN into the ESP32's LittleFS as `/evox1ev2.bin`, and put the generated header next to `examples/EvoX1EV2/SpiFirmwareUpdate/SpiFirmwareUpdate.ino`. Use the reported version that matches the build. The example streams 256-byte pages from LittleFS; it does not load the entire firmware into RAM.
 3. `beginFirmwareUpdate(size, crc)` disables motors and detaches servos. It refuses updates before the current image is confirmed, or when the ROM does not identify the exact inactive A/B partition. It erases only the inactive slot.
@@ -127,7 +157,7 @@ CRC detects accidental corruption; it does not authenticate images. These builds
 
 ## Protocol and recovery
 
-SPI0 slave, mode 0, 8-bit, MSB first, 1 MHz maximum in this implementation. Each request and response is 288 bytes with its own CS assertion. Integers are little endian; CRC32 is IEEE over bytes 0..283. Header layout and command/status constants are shared in `src/helper/EvoX1EV2Protocol.h`. The host serializes SPI operations with a FreeRTOS mutex.
+SPI0 slave, mode 0, 8-bit, MSB first. The library runs it at 26.67 MHz with about 0.1 us of CS high between bytes; 40 MHz corrupts replies. `setSpiFrequency()` lowers it. Each request and response is 288 bytes with CS pulsed low for each byte. Integers are little endian; CRC32 is IEEE over bytes 0..283. Header layout and command/status constants are shared in `src/helper/EvoX1EV2Protocol.h`. The host serializes SPI operations with a FreeRTOS mutex.
 
 The host sends a request when READY is low, then waits for READY high before clocking the response, then waits for READY low. The response echoes command/sequence. The controller times out partial transfers and response reads after two seconds. For transport loss in the middle of a phase, stop host traffic for more than two seconds or reset RUN before reconnecting. API calls are intended for task context, not ISR context. Own one board instance; do not run updates concurrently with motor-control tasks.
 
