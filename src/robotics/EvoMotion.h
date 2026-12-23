@@ -1,6 +1,6 @@
 /**
  * @file EvoMotion.h
- * @brief Internal 100 Hz controller behind EvoDriveBase and EvoSmartMotor.
+ * @brief Internal 100 Hz controller behind the speed-controlled moves of EvoMotor and EvoMotorPair.
  */
 
 #ifndef EVO_MOTION_H
@@ -10,6 +10,26 @@
 #include "../motors/EvoMotorProfile.h"
 
 /// @cond INTERNAL
+
+/**
+ * @brief Finds the built-in profile of a motor type. To add a motor type,
+ * define its profile in EvoMotorProfile.h and add a case here.
+ * @return true if the type has been profiled.
+ */
+inline bool evoMotorProfile(MotorType type, EvoMotorProfile &profile)
+{
+    switch (type)
+    {
+    case EVOMotor300:
+        profile = EVOMotor300Profile;
+        return true;
+    case EVOMotor200:
+        profile = EVOMotor200Profile;
+        return true;
+    default:
+        return false;
+    }
+}
 
 /** A gyro that measures in the background, so that the controller never waits for it. */
 class EvoHeading
@@ -88,6 +108,8 @@ public:
     bool halt(MotorStop how);
 
     bool position(double &c, double &h);
+    /** Encoder reading of a motor at which this group measures 0. */
+    uint32_t zeroCount(int wheel = 0) const { return _wheels[wheel].zero; }
     void velocity(float &c, float &h) const;
     bool active() const { return _state != Idle; }
     bool done() const { return _done; }

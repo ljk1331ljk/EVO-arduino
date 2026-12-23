@@ -1,6 +1,6 @@
 /**
  * @file EvoParameters.h
- * @brief Pybricks-style parameters and tools: Stop, Direction, Color, wait() and StopWatch.
+ * @brief Pybricks-style parameters and tools: Color, wait() and StopWatch.
  */
 
 #ifndef EVO_PARAMETERS_H
@@ -8,23 +8,9 @@
 
 #include <Arduino.h>
 
-namespace evo
+// The namespace keeps these short names out of the library's own code. Evo.h makes them available.
+namespace evolib
 {
-    /** What a motor does after a move. */
-    enum class Stop
-    {
-        COAST, /**< Turn freely */
-        BRAKE, /**< Resist being turned */
-        HOLD   /**< Return to the target when pushed away */
-    };
-
-    /** Which way a motor turns for a positive speed. */
-    enum class Direction
-    {
-        CLOCKWISE,
-        COUNTERCLOCKWISE
-    };
-
     enum class Axis
     {
         X,

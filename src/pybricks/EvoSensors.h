@@ -20,7 +20,7 @@
 // Not included here: its headers define a namespace called imu, a likely variable name.
 class Adafruit_BNO055;
 
-namespace evo
+namespace evolib
 {
     /** Evo RGB color sensor on an I2C port. Its light is always on, so it cannot measure ambient light. */
     class ColorSensor

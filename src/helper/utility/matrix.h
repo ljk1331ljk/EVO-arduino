@@ -29,7 +29,7 @@
 
 #include "vector.h"
 
-namespace imu {
+namespace evo_imumaths {
 
 template <uint8_t N> class Matrix {
 public:
@@ -180,6 +180,6 @@ private:
 
 template <> inline double Matrix<1>::determinant() const { return cell(0, 0); }
 
-}; // namespace imu
+}; // namespace evo_imumaths
 
 #endif

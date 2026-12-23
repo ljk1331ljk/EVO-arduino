@@ -3,10 +3,32 @@
 
 #include "../motors/EvoMotor.h"
 #include "../sensors/EvoIMU.h"
+#include "EvoMotion.h"
 
 /**
  * @class EvoMotorPair
- * @brief A class to control a pair of EvoMotors synchronously.
+ * @brief Two motors that drive a robot.
+ *
+ * There are two sets of functions, which can be mixed:
+ * - move(), moveDegrees(), moveTime(), StraightDegreesIMU() and spotTurnGyro() take motor power.
+ * - straight(), turn(), arc() and drive() take mm, mm/s and degrees, like a Pybricks DriveBase.
+ *   Positive is forward and to the right. They follow an S-curve and take the heading from the
+ *   wheel encoders, or from a gyro after use_gyro(). They need an EvoX1EV2 with RP2354B firmware
+ *   1.3 and two motors of a type with a profile. Otherwise they return false, and last_error()
+ *   says why.
+ *
+ * @code
+ * EvoX1EV2 board;
+ * EvoMotor left(M2, EVOMotor200, true), right(M1, EVOMotor200);
+ * EvoMotorPair robot(left, right, 64, 124); // wheel diameter, wheel spacing in mm
+ *
+ * void setup() {
+ *     board.begin();
+ *     robot.settings(330, {400, 300}); // top speed, {acceleration, deceleration}
+ *     robot.straight(500);
+ *     robot.turn(90);
+ * }
+ * @endcode
  */
 class EvoMotorPair
 {
@@ -22,6 +44,33 @@ private:
     MotorStop _stopBehavior = MotorStop::BRAKE;
 
 public:
+    /** Speeds of straight() and turn(). */
+    struct Settings
+    {
+        float straight_speed;
+        evolib::Acceleration straight_acceleration;
+        float turn_rate;
+        evolib::Acceleration turn_acceleration;
+    };
+    /** What the robot has driven: mm, mm/s, degrees and degrees per second. */
+    struct State
+    {
+        float distance, speed, angle, turn_rate;
+    };
+
+private:
+    EvoMotionGroup _group;
+    EvoHeading *_gyro = nullptr;
+    float _wheel = 0, _track = 0, _trim = 0, _mmPerDegree = 1;
+    double _distance = 0, _angle = 0; // offsets
+    Settings _settings{330, {400, 300}, 0, 0};
+    bool ready() { return _group.ready() || begin(); }
+    bool haltControlled(MotorStop how) { return _group.ready() && _group.halt(how); }
+    bool path(float c, float h, MotorStop then, bool wait);
+    EvoMotionGroup::Limits straightLimits() const;
+    EvoMotionGroup::Limits turnLimits() const;
+
+public:
     /**
      * @brief Constructor to initialize a motor pair.
      * @param m1 Pointer to the first EvoMotor.
@@ -29,6 +78,63 @@ public:
      * @param imu Pointer to the EvoIMU sensor.
      */
     EvoMotorPair(EvoMotor *m1, EvoMotor *m2, EvoIMU *imu = nullptr);
+
+    /**
+     * @brief Constructor for a robot that drives in mm and degrees.
+     * @param left Left motor. Flip the motors so that both drive forward.
+     * @param right Right motor, of the same type.
+     * @param wheel_diameter In mm. Decrease it if the robot drives too short.
+     * @param axle_track Distance between the wheels in mm. Increase it if the robot turns too little.
+     * @param trim Left wheel travel per turn over the right, minus 1. Raise it if the robot drifts right going forward.
+     */
+    EvoMotorPair(EvoMotor &left, EvoMotor &right, float wheel_diameter, float axle_track, float trim = 0);
+
+    /** @brief Describes the robot, if the constructor did not. See there for the values. Call it before the first move. */
+    void set_robot(float wheel_diameter, float axle_track, float trim = 0);
+
+    /** @brief Optional: checks the board, motors and robot values now instead of at the first move. */
+    bool begin();
+
+    /** @brief Drives straight for a distance in mm. */
+    bool straight(float distance, MotorStop then = HOLD, bool wait = true);
+    /** @brief Turns in place by an angle, or to a heading if absolute. */
+    bool turn(float angle, MotorStop then = HOLD, bool wait = true, bool absolute = false);
+    /** @brief Drives along a circle, to the right for a positive radius. A negative angle drives it in reverse. */
+    bool arc(float radius, float angle, MotorStop then = HOLD, bool wait = true);
+    /** @brief The same, for a distance in mm along the circle. */
+    bool arc_distance(float radius, float distance, MotorStop then = HOLD, bool wait = true);
+    /** @brief Keeps driving until the next command. Speed in mm/s, turn rate in deg/s. */
+    bool drive(float speed, float turn_rate);
+
+    /**
+     * @brief Sets the gyro, for example an IMU, and uses it for the heading of the moves above from now on.
+     * Stops the robot. Keep it still. The gyro must lie flat with its top up.
+     * A move ends with an error if the gyro stops answering.
+     */
+    bool use_gyro(EvoHeading &gyro);
+    /** @brief Turns the gyro off, or on again after it was set. Stops the robot. */
+    bool use_gyro(bool on);
+
+    /** @brief True when no straight(), turn() or arc() is running. */
+    bool done() const { return _group.done(); }
+    /** @brief True while a wheel cannot turn with all the power it may use. */
+    bool stalled() const { return _group.stalled(); }
+    /** @brief Distance driven in mm, from the encoders. */
+    float distance() { return state().distance; }
+    /** @brief Heading in degrees, clockwise positive, without wrapping at 360. */
+    float angle() { return state().angle; }
+    State state();
+    /** @brief Stops, then sets the distance and angle. */
+    bool reset(float distance = 0, float angle = 0);
+
+    /** @brief Speeds for straight() and turns, in mm and degrees. Accelerations take one value, or {acceleration, deceleration}. */
+    void settings(float straight_speed, evolib::Acceleration straight_acceleration, float turn_rate, evolib::Acceleration turn_acceleration);
+    /** @brief The same. Turns follow at 60 % of the wheel speed. */
+    void settings(float straight_speed, evolib::Acceleration straight_acceleration);
+    Settings settings() const { return _settings; }
+
+    /** @brief Why the last of these moves failed, or an empty string. */
+    const char *last_error() const { return _group.error(); }
 
     /**
      * @brief Sets the start speed for the motors.

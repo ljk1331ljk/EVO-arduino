@@ -1,14 +1,13 @@
 # Programming with Pybricks-style functions
 
-`#include <EvoPybricks.h>` gives the library the names, units and behaviour of [Pybricks](https://docs.pybricks.com), in Arduino C++. The older classes (`Evo.h`) still work and can be used in the same program.
+`Evo.h` has functions and classes with the names, units and behaviour of [Pybricks](https://docs.pybricks.com), in Arduino C++. The movement functions belong to `EvoMotor` and `EvoMotorPair`, next to their older functions that take motor power.
 
 ```cpp
-#include <EvoPybricks.h>
-using namespace evo;
+#include <Evo.h>   // build with -DEVO_BOARD_X1EV2
 
 Hub hub;
-Motor left(M1, Direction::COUNTERCLOCKWISE), right(M2);
-DriveBase robot(left, right, 64, 124);   // wheel diameter, axle track in mm
+EvoMotor left(M1, EVOMotor300, true), right(M2, EVOMotor300);   // true: turns the other way
+EvoMotorPair robot(left, right, 64, 124);   // wheel diameter, wheel spacing in mm
 
 void setup() {
   hub.begin();
@@ -20,41 +19,44 @@ void setup() {
 void loop() {}
 ```
 
-See `examples/Pybricks`. `Motor` and `DriveBase` need an EvolutionX1E V4.0 with RP2354B firmware 1.3 (run `EmbeddedSpiFirmwareUpdate` once).
+See `examples/EvoX1EV2`. The movement functions need an EvolutionX1E V4.0 with RP2354B firmware 1.3 (run `EmbeddedSpiFirmwareUpdate` once). On the X1E and X1P they return `false`, and `last_error()` says why. The hub and the I2C sensors work on every board.
 
 ## Differences in spelling
 
 | Pybricks | Here |
 |---|---|
-| `Stop.HOLD`, `Color.RED`, `Direction.CLOCKWISE` | `Stop::HOLD`, `Color::RED`, `Direction::CLOCKWISE` |
-| `Port.A`, `Port.B` | `M1`-`M6` motors, `I2C1`-`I2C7` sensors, `S1`-`S4` LEGO sensors (EVOX1) |
-| `run_angle(500, 90, wait=False)` | `run_angle(500, 90, Stop::HOLD, false)` |
+| `Stop.HOLD`, `Color.RED` | `HOLD` or `Stop::HOLD`, `Color::RED` |
+| `Port.A`, `Port.B` | `M1`-`M6` motors, `I2C1`-`I2C7` sensors, `S1`-`S4` LEGO sensors (X1E) |
+| `run_angle(500, 90, wait=False)` | `run_angle(500, 90, HOLD, false)` |
 | An error stops the program | The function returns `false`, `last_error()` says why |
 
 Call `hub.begin()` first in `setup()`. Motors and sensors connect when first used.
 
-## Motor
+## EvoMotor
 
 | Pybricks | Here |
 |---|---|
-| `Motor(port, positive_direction, gears)` | `Motor(port, direction, gear_ratio, type)`. The type selects the measured profile, `EVOMotor300` by default |
+| `Motor(port, positive_direction, gears)` | `EvoMotor(port, type, flip, gear_ratio)`. The type selects the measured profile: `EVOMotor300` or `EVOMotor200`. For others use `set_profile()` |
 | `angle()`, `speed()`, `stalled()`, `done()` | Same |
 | `reset_angle(angle)` | Same, 0 by default |
-| `stop()`, `brake()`, `hold()`, `run()`, `dc()` | Same |
+| `run(speed)` | `run_speed(speed)`. `run(power)` takes a power from -4095 to 4095 |
+| `stop()` | `coast()`. `stop()` brakes, or does what `setStopBehaviour()` says |
+| `brake()`, `hold()`, `dc()` | Same |
 | `run_time()`, `run_angle()`, `run_target()`, `track_target()` | Same |
 | `run_until_stalled(speed, then, duty_limit)` | Same, returns the angle |
 | `control.limits(speed, acceleration)` | `limits(speed, acceleration)` |
 
 A blocked move ends with "a wheel stalled" instead of pushing forever. `run_time()` keeps pushing.
 
-## DriveBase
+## EvoMotorPair
 
 | Pybricks | Here |
 |---|---|
-| `DriveBase(left, right, wheel_diameter, axle_track)` | Same, plus an optional left/right `trim` |
-| `straight()`, `turn()`, `drive()` | Same. For `absolute=True` use `turn(angle, Stop::HOLD, true, true)` |
+| `DriveBase(left, right, wheel_diameter, axle_track)` | `EvoMotorPair(left, right, wheel_diameter, axle_track)`, plus an optional left/right `trim` |
+| `straight()`, `turn()`, `drive()` | Same. For `absolute=True` use `turn(angle, HOLD, true, true)` |
 | `arc(radius, angle=...)`, `arc(radius, distance=...)` | `arc(radius, angle)`, `arc_distance(radius, distance)` |
-| `stop()`, `brake()`, `hold()`, `done()`, `stalled()` | Same |
+| `stop()` | `coast()`. `stop()` brakes, or does what `setStopBehavior()` says |
+| `brake()`, `hold()`, `done()`, `stalled()` | Same |
 | `distance()`, `angle()`, `state()`, `reset()` | Same |
 | `settings(speed, acceleration, turn_rate, turn_acceleration)` | Same. With two values, turns follow at 60 % of the wheel speed |
 | `use_gyro(True)` | `use_gyro(imu)` once to set the gyro and turn it on, then `use_gyro(false)` and `use_gyro(true)`. See below |
@@ -77,13 +79,13 @@ robot.use_gyro(false);   // wheel encoders again
 
 - Mount the gyro flat with its top up, and keep the robot still when it starts. `imu.ready()` tells when the gyro is calibrated.
 - Distances still come from the encoders. Set `axle_track` and `trim` well anyway, because the gyro only corrects what is left.
-- While the robot holds, it turns back when you turn it by hand. Use `stop()` before you pick it up.
+- While the robot holds, it turns back when you turn it by hand. Use `coast()` before you pick it up.
 - A move ends with an error if the gyro stops answering for half a second, or if it disagrees with the wheels by far, for example because it is upside down.
-- The gyro is read in the background. The sensors and the screen of `EvoPybricks.h` share the I2C bus with it. Around other I2C code, such as `EvoHuskyLens` or `hub.board.display`, put `I2CGuard guard;` at the start of the block.
+- The gyro is read in the background. The sensors and the screen share the I2C bus with it. Around other I2C code, such as `EvoHuskyLens` or `hub.board.display`, put `I2CGuard guard;` at the start of the block.
 
 ## Hub
 
-`Hub` is the EvolutionX1E V4.0 and `HubX1` the EVOX1.
+`Hub` is the board that the build flag selects. `hub.board` has everything else the board can do.
 
 | Pybricks | Here |
 |---|---|
@@ -91,7 +93,7 @@ robot.use_gyro(false);   // wheel encoders again
 | `hub.speaker.beep()`, `play_notes()` | Same, plus `stop()` |
 | `hub.battery.voltage()` | Same, in mV |
 | `hub.screen.clear()`, `print()`, `draw_text()`, `draw_pixel()`, `draw_line()`, `draw_box()`, `draw_circle()` (EV3) | Same |
-| `hub.buttons.pressed()` | `hub.button.pressed()` on `HubX1` |
+| `hub.buttons.pressed()` | `hub.button.pressed(number)`, from 1 |
 | `hub.imu` | `IMU imu(I2C4);` |
 
 ## Sensors and tools
@@ -101,16 +103,16 @@ robot.use_gyro(false);   // wheel encoders again
 | `ColorSensor`: `color()`, `hsv()`, `reflection()`, `detectable_colors()` | Same. Set `reflection_range(black, white)` from two `light()` readings. No `ambient()`: the light is always on |
 | `UltrasonicSensor`: `distance()` | `DistanceSensor`: `distance()` in mm, 2000 when nothing is in range |
 | `hub.imu`: `ready()`, `stationary()`, `heading()`, `reset_heading()`, `tilt()`, `angular_velocity()`, `acceleration()` | Same, on the `IMU` class |
-| EV3 `TouchSensor`: `pressed()` | Same (EVOX1) |
-| EV3 `ColorSensor`: `color()`, `reflection()`, `ambient()` | `EV3ColorSensor` (EVOX1) |
+| EV3 `TouchSensor`: `pressed()` | Same (X1E) |
+| EV3 `ColorSensor`: `color()`, `reflection()`, `ambient()` | `EV3ColorSensor` (X1E) |
 | `wait(ms)`, `StopWatch` | Same |
 
 ## Not available
 
 `Stop.NONE`, `Stop.COAST_SMART`, `DriveBase.move_by()`, `Car`, `load()`, PID settings, `speaker.volume()`, the charger functions, `multitask()` and the light matrix.
 
-`EvoServo`, `EvoTrace`, `EvoHuskyLens`, `EvoLineLeader`, `EvoOLED` and `EvoHC05` have no Pybricks equivalent. Include `Evo.h` as well to use them, and then do not name a variable `imu`, because a sensor driver uses that name.
+`EvoServo`, `EvoTrace`, `EvoHuskyLens`, `EvoLineLeader`, `EvoOLED` and `EvoHC05` have no Pybricks equivalent.
 
-## Using it with older EvoMotor code
+## Mixing with the functions that take power
 
-Once a `Motor`, `DriveBase` or `EvoDriveBase` has started, all motor ports brake between power pulses. `EvoMotor` then turns faster at the same power. An `EvoMotor` command to a port that is in use takes that motor over and ends the running move.
+`run()`, `runAngle()`, `move()` and the other older functions still work. One of them takes the motor over from a running move, which then ends with an error. After the first movement function, all motor ports brake between power pulses, so a motor turns faster at the same power than before.

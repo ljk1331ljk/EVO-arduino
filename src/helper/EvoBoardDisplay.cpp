@@ -1,16 +1,22 @@
 #include "EvoBoardDisplay.h"
-#include "X1pins.h"
+#include "../controllers/SelectedController.h"
+
+bool EvoBoardDisplay::selectDisplay()
+{
+    return selectI2CChannel(static_cast<I2CChannel>(SelectedEvoController::DISPLAY_I2C_PORT));
+}
 
 void EvoBoardDisplay::beginDisplay()
 {
-    I2CDevice::getInstance().selectChannel(SSD1309_CHANNEL);
+    selectDisplay();
+    display.setI2CAddress(SelectedEvoController::SSD1309_ADDR << 1);
     display.begin();
     this->setFontSize(8);
 }
 
 void EvoBoardDisplay::flipDisplayOrientation(bool flip)
 {
-    selectI2CChannel(SSD1309_CHANNEL);
+    selectDisplay();
     display.setFlipMode(flip);
 }
 
@@ -48,13 +54,13 @@ void EvoBoardDisplay::setFontSize(uint8_t size)
 
 void EvoBoardDisplay::clearDisplay()
 {
-    I2CDevice::getInstance().selectChannel(SSD1309_CHANNEL);
+    selectDisplay();
     display.clearBuffer();
 }
 
 void EvoBoardDisplay::writeToDisplay(int value, int x, int y, bool clear, bool draw)
 {
-    I2CDevice::getInstance().selectChannel(SSD1309_CHANNEL);
+    selectDisplay();
     if (clear)
     {
         this->clearDisplay();
@@ -70,7 +76,7 @@ void EvoBoardDisplay::writeToDisplay(int value, int x, int y, bool clear, bool d
 
 void EvoBoardDisplay::writeToDisplay(double f, int x, int y, bool clear, bool draw)
 {
-    I2CDevice::getInstance().selectChannel(SSD1309_CHANNEL);
+    selectDisplay();
     if (clear)
     {
         this->clearDisplay();
@@ -86,7 +92,7 @@ void EvoBoardDisplay::writeToDisplay(double f, int x, int y, bool clear, bool dr
 
 void EvoBoardDisplay::writeToDisplay(const char *c, int x, int y, bool clear, bool draw)
 {
-    I2CDevice::getInstance().selectChannel(SSD1309_CHANNEL);
+    selectDisplay();
     if (clear)
     {
         this->clearDisplay();
@@ -115,19 +121,20 @@ void EvoBoardDisplay::writeLineToDisplay(const char *c, int line, bool clear, bo
 
 void EvoBoardDisplay::drawDisplay()
 {
-    I2CDevice::getInstance().selectChannel(SSD1309_CHANNEL);
+    selectDisplay();
     display.sendBuffer();
 }
 
-void EvoBoardDisplay::selectI2CChannel(I2CChannel channel)
+bool EvoBoardDisplay::selectI2CChannel(I2CChannel channel)
 {
-    I2CDevice::getInstance().selectChannel(channel);
+    return I2CDevice::getInstance().selectChannel(channel);
 }
 
 int EvoBoardDisplay::scanI2CChannel(I2CChannel channel, uint8_t *addresses, int maxAddresses)
 {
     int count = 0;
-    selectI2CChannel(channel);
+    if (!addresses || !selectI2CChannel(channel))
+        return 0;
 
     for (uint8_t address = 1; address < 127; ++address)
     {
@@ -139,4 +146,54 @@ int EvoBoardDisplay::scanI2CChannel(I2CChannel channel, uint8_t *addresses, int 
         }
     }
     return count;
+}
+
+void EvoBoardDisplay::drawPixel(int x, int y, bool clear, bool draw)
+{
+    selectDisplay();
+    if (clear)
+        display.clearBuffer();
+    display.drawPixel(x, y);
+    if (draw)
+        display.sendBuffer();
+}
+
+void EvoBoardDisplay::drawLine(int x0, int y0, int x1, int y1, bool clear, bool draw)
+{
+    selectDisplay();
+    if (clear)
+        display.clearBuffer();
+    display.drawLine(x0, y0, x1, y1);
+    if (draw)
+        display.sendBuffer();
+}
+
+void EvoBoardDisplay::drawRect(int x, int y, int width, int height, bool fill, bool clear, bool draw)
+{
+    selectDisplay();
+    if (clear)
+        display.clearBuffer();
+    fill ? display.drawBox(x, y, width, height) : display.drawFrame(x, y, width, height);
+    if (draw)
+        display.sendBuffer();
+}
+
+void EvoBoardDisplay::drawCircle(int x, int y, int radius, bool fill, bool clear, bool draw)
+{
+    selectDisplay();
+    if (clear)
+        display.clearBuffer();
+    fill ? display.drawDisc(x, y, radius) : display.drawCircle(x, y, radius);
+    if (draw)
+        display.sendBuffer();
+}
+
+void EvoBoardDisplay::drawTriangle(int x0, int y0, int x1, int y1, int x2, int y2, bool clear, bool draw)
+{
+    selectDisplay();
+    if (clear)
+        display.clearBuffer();
+    display.drawTriangle(x0, y0, x1, y1, x2, y2);
+    if (draw)
+        display.sendBuffer();
 }

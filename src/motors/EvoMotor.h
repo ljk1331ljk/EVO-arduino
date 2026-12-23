@@ -6,11 +6,15 @@
 #ifndef EVOMOTOR_H
 #define EVOMOTOR_H
 #include "../helper/EvoPWMDriver.h"
-#include "../helper/X1pins.h"
+#include "../controllers/SelectedController.h"
 #include "../helper/ESP32Encoder/ESP32Encoder.h"
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 #include "../EvoX1EV2.h"
+#include "../pybricks/EvoParameters.h"
+#include "EvoMotorProfile.h"
+
+class EvoMotionGroup;
 
 /**
  * @struct MotorPins
@@ -39,7 +43,8 @@ enum MotorType
     ITERMK330,             /**< ITERMotor 330rpm */
     ITERMK195,             /**< ITERMotor 195rpm */
     EVOMotor300,           /**< EVO Motor 300 */
-    EVOMotor100            /**< EVO Motor 100 */
+    EVOMotor100,           /**< EVO Motor 100 */
+    EVOMotor200            /**< EVO Motor 200 */
 };
 
 /**
@@ -67,13 +72,27 @@ enum MotorStop
     HOLD   /**< Motor is holding position */
 };
 
+/** The same values with their Pybricks spelling, such as Stop::HOLD. */
+struct Stop
+{
+    static constexpr MotorStop COAST = MotorStop::COAST, BRAKE = MotorStop::BRAKE, HOLD = MotorStop::HOLD;
+};
+
 /**
  * @class EvoMotor
- * @brief Class to control a motor using EvoPWMDriver and an encoder.
+ * @brief Class to control a motor with or without an encoder.
+ *
+ * There are two sets of functions, which can be mixed:
+ * - run(), runAngle(), runTime() and the other camelCase functions take a power from -4095 to 4095.
+ * - run_speed(), run_angle(), run_time() and the other functions with an underscore take
+ *   degrees and degrees per second, like Pybricks. They control the speed and accelerate
+ *   smoothly. They need an EvoX1EV2 with RP2354B firmware 1.3 and a motor type with a
+ *   profile. On other boards they return false, and last_error() says why.
  */
 class EvoMotor
 {
     friend class EvoMotionGroup;
+    friend class EvoMotorPair;
 
 private:
     enum runMode
@@ -102,20 +121,30 @@ private:
     // Motor runtime parameters
     MotorStop _motorState = COAST, _motorStopBehaviour = BRAKE;
     uint16_t _holdPower = 2000;
-    int _stallThreshold;
+    int _stallThreshold = 360;
     int _targetValue, _targetSpeed, _targetThen, _targetEncoder = 0;
     int _measuredSpeed = 0;
     float _kp = 2000, _kd = 5000;
 
     ESP32Encoder encoder;
     EvoPWMDriver &driver = EvoPWMDriver::getInstance();
-    TaskHandle_t motorTaskHandle = NULL;
+    TaskHandle_t motorTaskHandle = nullptr;
     bool motorTaskSuspended = false;
     void pauseMotorTask();
     void resumeMotorTask();
     static void motorControlTask(void *parameter);
     static void motorSpeedTask(void *parameter);
     void move(int speed);
+
+    // Speed-controlled moves, see EvoMotorMoves.cpp.
+    EvoMotionGroup *_group = nullptr;
+    float _gear = 1, _maxSpeed = 5000;
+    evolib::Acceleration _acceleration = 2000;
+    EvoMotionGroup &group();
+    bool controlled();
+    bool haltControlled(MotorStop how);
+    float mmPerDegree() const;
+    double groupOffset() const;
     void setParameters(MotorPort motorPort, bool motorFlip, int maxSpd, int minSpd, float kp, float kd, bool encoderAvailable, int countPerRevolution = 0);
 
 public:
@@ -124,15 +153,18 @@ public:
      * @param motorPort The motor port.
      * @param motorType The type of motor.
      * @param motorFlip Whether the motor direction should be flipped.
+     * @param gearRatio Motor turns per turn of the output, for example 3 for a 12-tooth gear driving
+     * 36 teeth. Only used by the functions that take degrees per second, and by angle() and speed().
      */
-    EvoMotor(MotorPort motorPort, MotorType motorType = GENERICWITHENCODER, bool motorFlip = false);
+    EvoMotor(MotorPort motorPort, MotorType motorType = GENERICWITHENCODER, bool motorFlip = false, float gearRatio = 1);
     /** Use the SPI motor backend. Call board.begin() before motor.begin(). */
     EvoMotor(EvoX1EV2 &board, MotorPort motorPort, MotorType motorType = GENERICWITHENCODER, bool motorFlip = false);
 
     /**
-     * @brief Initializes the motor.
+     * @brief Initializes the motor. Call begin() of the board first.
+     * @return false if the board is not ready or does not have this motor port.
      */
-    void begin();
+    bool begin();
 
     /**
      * @brief Flips the direction of the encoder.
@@ -315,6 +347,41 @@ public:
      * @return speed in deg/s
      */
     int getSpeed();
+
+    // ---- Functions in degrees and degrees per second, like Pybricks ----
+
+    /** @brief Angle in degrees, at the output of the gears. Shares its zero with getAngle(). */
+    float angle();
+    /** @brief Sets the angle. Does not affect an EvoMotorPair that uses this motor. */
+    void reset_angle(float angle = 0);
+    /** @brief Speed in degrees per second over about the last 100 ms. */
+    float speed();
+    /** @brief True while a speed-controlled motor cannot turn with all the power it may use. */
+    bool stalled() const;
+    /** @brief True when no speed-controlled move is running. */
+    bool done() const;
+
+    /** @brief Keeps running at this speed until the next command. For a power, use run(). */
+    bool run_speed(float speed);
+    /** @brief Runs at a power from -100 to 100 %, without speed control. */
+    bool dc(float duty);
+    /** @brief Runs for a time in milliseconds. Keeps pushing if the motor is blocked. */
+    bool run_time(float speed, uint32_t time, MotorStop then = HOLD, bool wait = true);
+    /** @brief Turns by an angle. A negative speed or angle turns backwards. */
+    bool run_angle(float speed, float rotation_angle, MotorStop then = HOLD, bool wait = true);
+    /** @brief Turns to an angle. The sign of the speed does not matter. */
+    bool run_target(float speed, float target_angle, MotorStop then = HOLD, bool wait = true);
+    /** @brief Runs until the motor is blocked and returns the angle there. duty_limit is the most power it may use, in %. */
+    float run_until_stalled(float speed, MotorStop then = COAST, float duty_limit = 100);
+    /** @brief Follows an angle that you keep changing, without smooth acceleration. */
+    bool track_target(float target_angle);
+
+    /** @brief Top speed in deg/s, and acceleration in deg/s², or {acceleration, deceleration}. Used from the next command on. */
+    void limits(float speed, evolib::Acceleration acceleration);
+    /** @brief Uses a measured profile instead of the built-in one of the motor type. */
+    void set_profile(const EvoMotorProfile &profile);
+    /** @brief Why the last speed-controlled command failed, or an empty string. */
+    const char *last_error() const;
 };
 
 #endif

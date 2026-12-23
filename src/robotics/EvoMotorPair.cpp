@@ -1,6 +1,7 @@
 #include "EvoMotorPair.h"
 
 EvoMotorPair::EvoMotorPair(EvoMotor *m1, EvoMotor *m2, EvoIMU *imu)
+    : _group(m1, m2)
 {
     _m1 = m1;
     _m2 = m2;
@@ -574,20 +575,36 @@ void EvoMotorPair::StraightDegreesIMU(int motorSpeed, int degrees, int heading, 
     }
 }
 
+void EvoMotorPair::stop()
+{
+    switch (_stopBehavior)
+    {
+    case HOLD: hold(); break;
+    case COAST: coast(); break;
+    default: brake(); break;
+    }
+}
+
 void EvoMotorPair::brake()
 {
+    if (haltControlled(BRAKE))
+        return;
     _m1->brake();
     _m2->brake();
 }
 
 void EvoMotorPair::coast()
 {
+    if (haltControlled(COAST))
+        return;
     _m1->coast();
     _m2->coast();
 }
 
 void EvoMotorPair::hold()
 {
+    if (haltControlled(HOLD))
+        return;
     _m1->hold();
     _m2->hold();
 }
@@ -596,4 +613,146 @@ void EvoMotorPair::resetAngle()
 {
     _m1->resetAngle();
     _m2->resetAngle();
+}
+
+// ---- straight(), turn(), arc() and drive(): mm and degrees, on the EvoX1EV2 ----
+
+using evolib::Acceleration;
+
+EvoMotorPair::EvoMotorPair(EvoMotor &left, EvoMotor &right, float wheel_diameter, float axle_track, float trim)
+    : EvoMotorPair(&left, &right)
+{
+    set_robot(wheel_diameter, axle_track, trim);
+}
+
+void EvoMotorPair::set_robot(float wheel_diameter, float axle_track, float trim)
+{
+    _wheel = wheel_diameter;
+    _track = axle_track;
+    _trim = trim;
+    _mmPerDegree = axle_track / 2 * DEG_TO_RAD;
+    settings(_settings.straight_speed, _settings.straight_acceleration);
+}
+
+void EvoMotorPair::settings(float straight_speed, Acceleration a, float turn_rate, Acceleration turn_acceleration)
+{
+    _settings = {fabsf(straight_speed), a, fabsf(turn_rate), turn_acceleration};
+}
+
+void EvoMotorPair::settings(float straight_speed, Acceleration a)
+{
+    const float share = 0.6f / _mmPerDegree;
+    settings(straight_speed, a, straight_speed * share, {a.accel * share, a.decel * share});
+}
+
+bool EvoMotorPair::begin()
+{
+    if (_group.ready())
+        return true;
+    if (!(_wheel > 0) || !(_track > 0))
+        return _group.fail("set the wheel diameter and axle track first: set_robot()");
+    if (!(_wheel >= 10 && _wheel <= 500) || !(_track >= 20 && _track <= 2000) || !(fabsf(_trim) <= 0.2f))
+        return _group.fail("the wheel diameter, axle track or trim is out of range");
+    if (_m1->_gear != _m2->_gear)
+        return _group.fail("both motors need the same gear ratio");
+    if (!_m1->controlled())
+        return _group.fail(_m1->last_error());
+    if (!_m2->controlled())
+        return _group.fail(_m2->last_error());
+    if (_m1->group().customProfile)
+    {
+        _group.profile = _m1->group().profile;
+        _group.customProfile = true;
+    }
+    _group.setRobot(_wheel / _m1->_gear, _track, _trim);
+    return _group.begin();
+}
+
+EvoMotionGroup::Limits EvoMotorPair::straightLimits() const
+{
+    return {_settings.straight_speed, _settings.straight_acceleration.accel, _settings.straight_acceleration.decel};
+}
+
+EvoMotionGroup::Limits EvoMotorPair::turnLimits() const
+{
+    return {_settings.turn_rate * _mmPerDegree, _settings.turn_acceleration.accel * _mmPerDegree,
+            _settings.turn_acceleration.decel * _mmPerDegree};
+}
+
+// c is the distance of the centre and h that of the left wheel around the centre.
+bool EvoMotorPair::path(float c, float h, MotorStop then, bool wait)
+{
+    if (!ready())
+        return false;
+    // The longer of the two sets the pace. Neither may exceed its own limits.
+    const float length = fmaxf(fabsf(c), fabsf(h));
+    const auto s = straightLimits(), t = turnLimits();
+    const float byC = fabsf(c) > 0 ? length / fabsf(c) : INFINITY, byH = fabsf(h) > 0 ? length / fabsf(h) : INFINITY;
+    EvoMotionGroup::Limits l = {fminf(s.speed * byC, t.speed * byH), fminf(s.accel * byC, t.accel * byH), fminf(s.decel * byC, t.decel * byH)};
+    if (!(length > 0))
+        l = s;
+    return _group.move(c, h, l, then, wait);
+}
+
+bool EvoMotorPair::straight(float distance, MotorStop then, bool wait) { return path(distance, 0, then, wait); }
+
+bool EvoMotorPair::turn(float angle, MotorStop then, bool wait, bool absolute)
+{
+    if (!ready())
+        return false;
+    if (absolute)
+        return _group.turnTo((angle - _angle) * _mmPerDegree, turnLimits(), then, wait);
+    return path(0, angle * _mmPerDegree, then, wait);
+}
+
+bool EvoMotorPair::arc(float radius, float angle, MotorStop then, bool wait)
+{
+    if (!(fabsf(radius) > 0))
+        return _group.fail("the radius cannot be zero: use turn()");
+    return path(fabsf(radius) * angle * DEG_TO_RAD, (radius < 0 ? -angle : angle) * _mmPerDegree, then, wait);
+}
+
+bool EvoMotorPair::arc_distance(float radius, float distance, MotorStop then, bool wait)
+{
+    return arc(radius, distance / fabsf(radius) * RAD_TO_DEG, then, wait);
+}
+
+bool EvoMotorPair::drive(float speed, float turn_rate)
+{
+    return ready() && _group.drive(speed, turn_rate * _mmPerDegree, straightLimits(), turnLimits());
+}
+
+bool EvoMotorPair::use_gyro(EvoHeading &gyro)
+{
+    if (!ready() || !_group.useGyro(&gyro))
+        return false;
+    _gyro = &gyro;
+    return true;
+}
+
+bool EvoMotorPair::use_gyro(bool on)
+{
+    if (on && !_gyro)
+        return _group.fail("set the gyro first: use_gyro(imu)");
+    return ready() && _group.useGyro(on ? _gyro : nullptr);
+}
+
+EvoMotorPair::State EvoMotorPair::state()
+{
+    double c, h;
+    if (!ready() || !_group.position(c, h))
+        return {NAN, 0, NAN, 0};
+    float speed, turn;
+    _group.velocity(speed, turn);
+    return {float(c + _distance), speed, float(h / _mmPerDegree + _angle), turn / _mmPerDegree};
+}
+
+bool EvoMotorPair::reset(float distance, float angle)
+{
+    double c, h;
+    if (!ready() || !_group.halt(_stopBehavior) || !_group.position(c, h))
+        return false;
+    _distance = distance - c;
+    _angle = angle - h / _mmPerDegree;
+    return true;
 }

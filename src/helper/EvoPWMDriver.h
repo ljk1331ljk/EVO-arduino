@@ -2,6 +2,7 @@
 #define EVO_PWM_DRIVER_H
 
 #include <Wire.h>
+#include "../controllers/SelectedController.h"
 #include "../helper/AdafruitSensors/Adafruit_PWMServoDriver.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
@@ -10,7 +11,7 @@ class EvoPWMDriver
 {
 
 public:
-    EvoPWMDriver() : pwm(0x40, Wire1)
+    EvoPWMDriver() : pwm(SelectedEvoController::PCA9685PW_ADDRESS, Wire1)
     {
         _mutex = xSemaphoreCreateMutex();
         configASSERT(_mutex != nullptr); // Crash early if allocation fails
@@ -21,7 +22,7 @@ public:
         return instance;
     }
 
-    void begin();
+    bool begin();
     void setPWM(uint8_t channel, uint16_t on, uint16_t off);
     void setPin(uint8_t num, uint16_t val, bool invert = false);
     void setPWMFreq(int freq);

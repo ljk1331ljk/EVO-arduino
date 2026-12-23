@@ -1,4 +1,5 @@
 #include "EvoX1EV2.h"
+#include "helper/EvoBQ25887.h"
 #include <Wire.h>
 #include <esp_arduino_version.h>
 #include <string.h>
@@ -6,6 +7,7 @@
 #include <soc/gpio_struct.h>
 
 static const uint8_t servoPins[4]={16,15,9,8};
+static EvoBQ25887 &charger() { static EvoBQ25887 instance; return instance; }
 static EvoX1EV2 *selectedMotorBoard = nullptr;
 EvoX1EV2 *EvoX1EV2::motorBoard() { return selectedMotorBoard; }
 EvoX1EV2::~EvoX1EV2() {
@@ -27,42 +29,42 @@ bool EvoX1EV2::begin(bool resetController) {
     if(_begun) return connected();
     if(!_mutex) _mutex=xSemaphoreCreateMutex();
     if(!_mutex) return false;
+    for (uint8_t i=0; i<BUTTON_COUNT; ++i) pinMode(buttonPin(i),INPUT_PULLUP);
     pinMode(Cs,OUTPUT);digitalWrite(Cs,HIGH);
     pinMode(Ready,INPUT_PULLDOWN);
     pinMode(ServoEnable,OUTPUT);digitalWrite(ServoEnable,LOW);
     for(auto pin:servoPins) { pinMode(pin,OUTPUT);digitalWrite(pin,LOW); }
     _spi.begin(Sck,Miso,Mosi,Cs);
     Wire.begin(Sda,Scl);Wire1.begin(Sda1,Scl1);
-    if (_charger.begin()) _charger.setADC_EN(true);
+    if (charger().begin()) charger().setADC_EN(true);
     if(resetController) { pinMode(Reset,OUTPUT_OPEN_DRAIN);digitalWrite(Reset,LOW);delay(10);digitalWrite(Reset,HIGH);delay(100); }
     _begun=true;
     if(!connected()) { _begun=false;return false; }
     if (!stopAll()) { _begun = false; return false; }
     beginDisplay();
-    rgb.begin();
     setRGB(0, 0, 0);
     return true;
 }
 bool EvoX1EV2::prepareBatteryRead() {
-    if (!_begun || _charger.readPartInfoReg() != BQ25887_PARTINFO) return false;
-    _charger.wdReset();
-    _charger.setADC_EN(true);
+    if (!_begun || charger().readPartInfoReg() != BQ25887_PARTINFO) return false;
+    charger().wdReset();
+    charger().setADC_EN(true);
     return true;
 }
 
 float EvoX1EV2::getBattery() {
-    if (!prepareBatteryRead() || _charger.readADCVbatReg() < 0) return NAN;
-    return _charger.getADC_VBAT();
+    if (!prepareBatteryRead() || charger().readADCVbatReg() < 0) return NAN;
+    return charger().getADC_VBAT();
 }
 
 float EvoX1EV2::getTopBattery() {
-    if (!prepareBatteryRead() || _charger.readADCVCellTopReg() < 0) return NAN;
-    return _charger.getADC_VCELLTOP();
+    if (!prepareBatteryRead() || charger().readADCVCellTopReg() < 0) return NAN;
+    return charger().getADC_VCELLTOP();
 }
 
 float EvoX1EV2::getBottomBattery() {
-    if (!prepareBatteryRead() || _charger.readADCVCellBotReg() < 0) return NAN;
-    return _charger.getADC_VCELLBOT();
+    if (!prepareBatteryRead() || charger().readADCVCellBotReg() < 0) return NAN;
+    return charger().getADC_VCELLBOT();
 }
 
 // The RP SPI slave needs chip select high between bytes. Direct registers keep
@@ -207,36 +209,3 @@ bool EvoX1EV2::commitFirmwareUpdate() {
 }
 bool EvoX1EV2::abortFirmwareUpdate() { bool ok=exchange(EVO_UPDATE_ABORT,0,nullptr,0);if(ok) _updating=false;return ok; }
 
-void EvoX1EV2::playTone(uint frequency, int duration, bool blocking)
-{
-    if (duration == 0)
-    {
-        return;
-    }
-    else if (duration == -1)
-    {
-        tone(Buzzer, frequency, 0);
-        return;
-    }
-    else
-    {
-        tone(Buzzer, frequency, duration);
-        if (blocking)
-        {
-            delay(duration);
-            noTone(Buzzer);
-        }
-    }
-}
-
-void EvoX1EV2::stopTone()
-{
-    noTone(Buzzer);
-}
-
-void EvoX1EV2::setRGB(int r, int g, int b)
-{
-    for (unsigned i = 0; i < PixelCount; ++i)
-        rgb.setPixelColor(i, rgb.Color(r, g, b));
-    rgb.show();
-}

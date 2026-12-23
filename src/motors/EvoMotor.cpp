@@ -7,8 +7,31 @@ EvoMotor::EvoMotor(EvoX1EV2 &board, MotorPort port, MotorType type, bool flip)
     _board = &board;
 }
 
-EvoMotor::EvoMotor(MotorPort motorPort, MotorType motorType, bool motorFlip)
+namespace
 {
+uint8_t motorPortIndex(MotorPort motorPort)
+{
+    switch (motorPort)
+    {
+    case M1: return 0;
+    case M2: return 1;
+    case M3: return 2;
+    case M4: return 3;
+    }
+    return 0;
+}
+
+template <typename Board>
+void enableMotorDriver()
+{
+    if constexpr (Board::HAS_NSLEEP_PIN)
+        Board::enableMotorDriver();
+}
+}
+
+EvoMotor::EvoMotor(MotorPort motorPort, MotorType motorType, bool motorFlip, float gearRatio)
+{
+    _gear = gearRatio > 0 ? gearRatio : 1;
     _motorType = motorType;
     switch (motorType)
     {
@@ -42,38 +65,25 @@ EvoMotor::EvoMotor(MotorPort motorPort, MotorType motorType, bool motorFlip)
     case EVOMotor100:
         setParameters(motorPort, !motorFlip, 4000, 100, 150, 700, true, 8400);
         break;
+    case EVOMotor200: // turns the other way than EVOMotor300 and EVOMotor100
+        setParameters(motorPort, motorFlip, 4000, 100, 150, 700, true, 4213);
+        break;
     }
 
     int offset = static_cast<int>(motorPort) - static_cast<int>(M1);
     _remotePort = offset >= 0 && offset <= 10 && offset % 2 == 0 ? offset / 2 + 1 : 0;
     _remoteEncoderFlip = _motorFlip;
 
-    switch (_motorPort)
+    const MotorPinDefinition pins =
+        SelectedEvoController::motorPins(motorPortIndex(_motorPort));
+
+    if (_motorFlip)
     {
-    case M1:
-        if (_motorFlip)
-            _motorPins = {MOTOR11, MOTOR12, TACH12, TACH11};
-        else
-            _motorPins = {MOTOR12, MOTOR11, TACH11, TACH12};
-        break;
-    case M2:
-        if (_motorFlip)
-            _motorPins = {MOTOR22, MOTOR21, TACH22, TACH21};
-        else
-            _motorPins = {MOTOR21, MOTOR22, TACH21, TACH22};
-        break;
-    case M3:
-        if (!_motorFlip)
-            _motorPins = {MOTOR31, MOTOR32, TACH31, TACH32};
-        else
-            _motorPins = {MOTOR32, MOTOR31, TACH32, TACH31};
-        break;
-    case M4:
-        if (!_motorFlip)
-            _motorPins = {MOTOR41, MOTOR42, TACH41, TACH42};
-        else
-            _motorPins = {MOTOR42, MOTOR41, TACH42, TACH41};
-        break;
+        _motorPins = {pins.power2, pins.power1, pins.encoder2, pins.encoder1};
+    }
+    else
+    {
+        _motorPins = {pins.power1, pins.power2, pins.encoder1, pins.encoder2};
     }
 }
 
@@ -89,27 +99,27 @@ void EvoMotor::setParameters(MotorPort motorPort, bool motorFlip, int maxSpd, in
     _kd = kd;
 }
 
-void EvoMotor::begin()
+bool EvoMotor::begin()
 {
-    if (motorTaskHandle) return;
+    if (motorTaskHandle) return true;
     if (!_board) _board = EvoX1EV2::motorBoard();
     if (_board) {
-        if (_remotePort < 1 || _remotePort > 6 || !_board->connected()) return;
+        if (_remotePort < 1 || _remotePort > 6 || !_board->connected()) return false;
         resetCount();
     } else {
-        if (_motorPort == M5 || _motorPort == M6) return;
+        // Ports M5 and M6, and boards whose motors hang on a motor controller, need that controller.
+        if (_remotePort < 1 || _remotePort > 4 || SelectedEvoController::HAS_MOTOR_CONTROLLER) return false;
+        enableMotorDriver<SelectedEvoController>();
         driver.begin();
         encoder.attachFullQuad(_motorPins.tach1, _motorPins.tach2);
         encoder.clearCount();
     }
 
-    setStopBehaviour(BRAKE);
-    setStallThreshold(360);
-
     xTaskCreate(motorControlTask, "Motor Control Task", _board ? 4096 : 2048, this, 1, &motorTaskHandle);
     xTaskCreate(motorSpeedTask, "Motor Speed Task", _board ? 3072 : 1024, this, 1, NULL);
 
     coast();
+    return true;
 }
 
 void EvoMotor::flipEncoderDirection(bool flip)
@@ -258,6 +268,7 @@ void EvoMotor::stop()
 // Method to stop the motor
 void EvoMotor::coast()
 {
+    if (haltControlled(COAST)) return;
     this->pauseMotorTask();
     this->move(0);
 }
@@ -265,6 +276,7 @@ void EvoMotor::coast()
 // Method to brake the motor
 void EvoMotor::brake()
 {
+    if (haltControlled(BRAKE)) return;
     this->pauseMotorTask();
     if (_board) { EvoMotionEngine::release(_board, _remotePort); _board->motorBrake(_remotePort); return; }
     if (_motorPort == M5 || _motorPort == M6) return;
@@ -274,6 +286,7 @@ void EvoMotor::brake()
 
 void EvoMotor::hold()
 {
+    if (haltControlled(HOLD)) return;
     this->_targetValue = this->getAngle();
     this->_targetSpeed = this->_holdPower;
     this->_runMode = runMode::HOLDPOS;
@@ -470,11 +483,13 @@ void EvoMotor::pauseMotorTask()
     if (!this->motorTaskSuspended)
     {
         this->motorTaskSuspended = true;
-        // Do not suspend the worker in the middle of an SPI exchange: it would
-        // keep the bus locked for every other motor.
+        // Do not suspend the worker in the middle of an SPI exchange or a motion
+        // command: it would keep the bus or the controller locked for every other motor.
+        bool engine = _board && EvoMotionEngine::lock();
         bool locked = _board && xSemaphoreTake(_board->_mutex, pdMS_TO_TICKS(2000)) == pdTRUE;
         vTaskSuspend(this->motorTaskHandle);
         if (locked) xSemaphoreGive(_board->_mutex);
+        if (engine) EvoMotionEngine::unlock();
     }
 }
 

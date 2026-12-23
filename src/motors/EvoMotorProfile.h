@@ -1,12 +1,10 @@
 /**
  * @file EvoMotorProfile.h
- * @brief Measured motor constants used by EvoDriveBase.
+ * @brief Measured motor constants used by the speed-controlled moves of EvoMotor and EvoMotorPair.
  */
 
 #ifndef EVO_MOTOR_PROFILE_H
 #define EVO_MOTOR_PROFILE_H
-
-#include "EvoMotor.h"
 
 /**
  * @struct EvoMotorProfile
@@ -27,21 +25,7 @@ struct EvoMotorProfile
 /** EVOMotor300 on the EvolutionX1E V4.0 10 V motor supply. Average of two motors. */
 constexpr EvoMotorProfile EVOMotor300Profile = {220.0f, 15.8f, 1.25f};
 
-/**
- * @brief Finds the built-in profile of a motor type. To add a motor type,
- * define its profile above and add a case here.
- * @return true if the type has been profiled.
- */
-inline bool evoMotorProfile(MotorType type, EvoMotorProfile &profile)
-{
-    switch (type)
-    {
-    case EVOMotor300:
-        profile = EVOMotor300Profile;
-        return true;
-    default:
-        return false;
-    }
-}
+/** EVOMotor200 on the EvolutionX1E V4.0 10 V motor supply. Average of two motors. */
+constexpr EvoMotorProfile EVOMotor200Profile = {100.0f, 24.0f, 1.3f};
 
 #endif

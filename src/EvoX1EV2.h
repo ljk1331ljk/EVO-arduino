@@ -2,9 +2,7 @@
 #define EVO_X1EV2_H
 #include <Arduino.h>
 #include <SPI.h>
-#include "helper/EvoBoardDisplay.h"
-#include "helper/EvoBQ25887.h"
-#include "helper/AdafruitSensors/Adafruit_NeoPixel.h"
+#include "controllers/EvoController.h"
 #include "helper/Tones.h"
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
@@ -13,13 +11,31 @@
 /** EvolutionV2-X1 V2 / EvolutionX1E V4.0, RP2354B coprocessor.
  * Pins are ESP32 GPIO numbers unless named Rp*. Motors use raw duty, not deg/s.
  * Call begin() once before using outputs. One instance owns the SPI bus. */
-class EvoX1EV2 : public EvoBoardDisplay {
+class EvoX1EV2 : public EvoController {
     friend class EvoMotor;
     friend class EvoMotionEngine;
 public:
     static constexpr int Sck=41, Mosi=39, Miso=42, Cs=40, Reset=38, Ready=48;
     static constexpr int ServoEnable=21, Buzzer=14, Pixels=3, PixelCount=4;
     static constexpr int Sda=1, Scl=2, Sda1=12, Scl1=13;
+    // What the shared code asks of every board.
+    static constexpr EvoControllerId ID = 3;
+    static constexpr const char *NAME = "EvolutionX1E V4.0";
+    static constexpr bool HAS_RGB_LED = true, HAS_DISPLAY = true, HAS_BUZZER = true, HAS_BATTERY_CHARGER = true;
+    static constexpr bool HAS_I2C_MULTIPLEXER = true, HAS_MOTOR_CONTROLLER = true;
+    static constexpr bool HAS_EV3_SENSOR_PORTS = false, HAS_HC05 = false, HAS_PWM_MULTIPLEXER = false;
+    static constexpr bool HAS_BOOT_LED = false, HAS_SHUTDOWN_PIN = false, HAS_NSLEEP_PIN = false;
+    static constexpr uint8_t MOTOR_COUNT = 6, SERVO_COUNT = 4, GPIO_COUNT = 4, BUTTON_COUNT = 3, I2C_CHANNEL_COUNT = 8;
+    static constexpr uint8_t GPIO1 = 5, GPIO2 = 7, GPIO3 = 4, GPIO4 = 6; // connectors CN1 to CN4
+    static constexpr uint8_t buttonPin(uint8_t index) { return index == 0 ? 11 : (index == 1 ? 10 : 46); }
+    static constexpr MotorPinDefinition motorPins(uint8_t) { return MotorPinDefinition{0, 0, 0, 0}; } // on the RP2354B
+    static constexpr uint8_t BUZZER_PIN = Buzzer, PIXEL_PIN = Pixels, PIXEL_COUNT = PixelCount;
+    static constexpr uint16_t PIXEL_TYPE = 0x52; // NEO_GRB + NEO_KHZ800
+    static constexpr uint8_t SDA0_PIN = Sda, SCL0_PIN = Scl, SDA1_PIN = Sda1, SCL1_PIN = Scl1;
+    static constexpr uint8_t I2C1 = 0, I2C2 = 1, I2C3 = 2, I2C4 = 3, I2C5 = 4, I2C6 = 5, I2C7 = 6, I2C8 = 7;
+    static constexpr uint8_t DISPLAY_I2C_PORT = 7;
+    static constexpr uint8_t TCA9548A_ADDR = 0x70, SSD1309_ADDR = 0x3C, BATTERY_CHARGER_ADDRESS = 0x6A, PCA9685PW_ADDRESS = 0x40;
+
     explicit EvoX1EV2(SPIClass &spi=SPI): _spi(spi) {}
     ~EvoX1EV2();
     EvoX1EV2(const EvoX1EV2&)=delete;
@@ -31,9 +47,6 @@ public:
     float getBattery();
     float getTopBattery();
     float getBottomBattery();
-    void playTone(uint frequency, int duration = -1, bool blocking = true);
-    void stopTone();
-    void setRGB(int r, int g, int b);
     /** Motor ports 1..6; duty -4095..4095; zero coasts. */
     bool motorPower(uint8_t port,int duty);
     // Bit 0 selects M1. Only selected duty entries are applied. All six
@@ -69,12 +82,10 @@ public:
     bool commitFirmwareUpdate();
     bool abortFirmwareUpdate();
 private:
-    EvoBQ25887 _charger;
     bool prepareBatteryRead();
     void transferFrame(const uint8_t *tx, uint8_t *rx);
     bool exchange(uint8_t command,uint32_t arg,const uint8_t *data,uint16_t size,uint8_t *reply=nullptr);
     bool waitReady(bool state,uint32_t timeout);
-    Adafruit_NeoPixel rgb{PixelCount, Pixels, NEO_GRB + NEO_KHZ800};
     SPIClass &_spi;
     uint32_t _spiHz=26666666;
     SemaphoreHandle_t _mutex=nullptr;

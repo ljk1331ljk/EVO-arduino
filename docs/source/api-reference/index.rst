@@ -100,16 +100,10 @@ Library Showcases
    :gutter: 2
 
    .. grid-item-card::
-      :link: Robotics/EvoDriveBase
-      :link-type: doc
-
-      **Straight S-Curve Moves (EvoX1EV2)**
-
-   .. grid-item-card::
       :link: Robotics/EvoMotorPair
       :link-type: doc
 
-      **Motor Movement Sync**
+      **Driving with Two Motors**
    
    .. grid-item-card::
       :link: Robotics/EvoTrace
@@ -130,6 +124,7 @@ Library Showcases
    :caption: Motors
 
    Motors/EvoMotor
+   Motors/EvoMotorProfile
    Motors/EvoServo
 
 .. toctree::
@@ -153,6 +148,5 @@ Library Showcases
    :caption: Robotics
 
    Robotics/Pybricks
-   Robotics/EvoDriveBase
    Robotics/EvoMotorPair
    Robotics/EvoTrace

@@ -7,7 +7,8 @@ EvoX1EV2 board;
 // The motor type selects its measured profile. Flip a motor so both drive forward.
 EvoMotor left(M1, EVOMotor300, true);
 EvoMotor right(M2, EVOMotor300);
-EvoDriveBase robot(left, right);
+// Wheel diameter and wheel spacing in mm, left/right trim.
+EvoMotorPair robot(left, right, 64, 124, 0.0195);
 
 void setup() {
   Serial.begin(115200);
@@ -15,15 +16,10 @@ void setup() {
     Serial.println("RP motor controller unavailable");
     while (true) delay(1000);
   }
-  left.begin();
-  right.begin();
+  // Top speed in mm/s, {acceleration, deceleration} in mm/s^2.
+  robot.settings(330, {400, 300});
 
-  // Once per robot: wheel diameter in mm, wheel spacing in mm, left/right trim.
-  robot.setRobot(64, 124, 0.0195);
-  // For the moves: top speed in mm/s, acceleration and deceleration in mm/s^2.
-  robot.setMotion(330, 400, 300);
-
-  if (!robot.begin()) Serial.println(robot.lastError());
+  if (!robot.begin()) Serial.println(robot.last_error());
   else Serial.println("Ready: f = 250 mm forward, b = 250 mm back slowly");
 }
 
@@ -33,17 +29,19 @@ void loop() {
   if (key == '\r' || key == '\n') return;
 
   bool started = false;
-  if (key == 'f') started = robot.straight(250, false);                  // motion from setMotion()
-  else if (key == 'b') started = robot.straight(-250, 150, 400, 300, false); // motion for this move only
+  float start = robot.distance();
+  robot.settings(key == 'b' ? 150 : 330, {400, 300});
+  if (key == 'f') started = robot.straight(250, BRAKE, false);  // false: do not wait here
+  else if (key == 'b') started = robot.straight(-250, BRAKE, false);
   else { robot.stop(); return; }
 
-  while (robot.isMoving()) {
+  while (!robot.done()) {
     if (Serial.available()) {
       key = Serial.read();
       if (key != '\r' && key != '\n') robot.stop();
     }
     delay(5);
   }
-  if (!started || *robot.lastError()) Serial.println(robot.lastError());
-  Serial.printf("Moved %.1f mm\n", robot.lastDistance());
+  if (!started || *robot.last_error()) Serial.println(robot.last_error());
+  Serial.printf("Moved %.1f mm\n", robot.distance() - start);
 }

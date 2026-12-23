@@ -8,8 +8,9 @@ public:
     /**
      * @brief Selects an I2C channel on the multiplexer.
      * @param channel The I2C channel to select.
+     * @return false if the multiplexer does not answer.
      */
-    void selectI2CChannel(I2CChannel channel);
+    bool selectI2CChannel(I2CChannel channel);
 
     /**
      * @brief Scans for I2C devices on a specific channel.
@@ -18,7 +19,7 @@ public:
      * @param maxAddresses Maximum number of addresses that can be stored.
      * @return The number of devices found.
      */
-    int scanI2CChannel(I2CChannel channel, uint8_t *addresses, int maxAddresses);
+    int scanI2CChannel(I2CChannel channel, uint8_t *addresses, int maxAddresses = 5);
 
     // === Display Functions ===
 
@@ -79,6 +80,15 @@ public:
      * @param size The font size.
      */
     void setFontSize(uint8_t size);
+
+    void drawPixel(int x, int y, bool clear = false, bool draw = false);
+    void drawLine(int x0, int y0, int x1, int y1, bool clear = false, bool draw = false);
+    void drawRect(int x, int y, int width, int height, bool fill = false, bool clear = false, bool draw = false);
+    void drawCircle(int x, int y, int radius, bool fill = false, bool clear = false, bool draw = false);
+    void drawTriangle(int x0, int y0, int x1, int y1, int x2, int y2, bool clear = false, bool draw = false);
+
+    /** @brief Selects the I2C channel of the display. Call it before using display directly. */
+    bool selectDisplay();
 
 protected:
     void beginDisplay();

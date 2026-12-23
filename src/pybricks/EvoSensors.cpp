@@ -1,7 +1,7 @@
 #include "EvoSensors.h"
 #include "../helper/AdafruitSensors/Adafruit_BNO055.h"
 
-namespace evo
+namespace evolib
 {
     // ------------------------------------------------------------ ColorSensor
 

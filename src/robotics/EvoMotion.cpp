@@ -157,12 +157,12 @@ bool EvoMotionGroup::begin()
     EvoMotor &first = *_wheels[0].motor;
     EvoX1EV2 *b = first._board;
     if (!b)
-        return fail("needs an EvoX1EV2: call begin() on the board and the motors first");
+        return fail("call begin() on the board first");
     for (int w = 0; w < _count; ++w)
     {
         EvoMotor &m = *_wheels[w].motor;
         if (m._board != b)
-            return fail("needs an EvoX1EV2: call begin() on the board and the motors first");
+            return fail("call begin() on the board first");
         if (m._remotePort < 1 || m._remotePort > EVO_MOTOR_PORTS || (w && m._remotePort == first._remotePort))
             return fail("the motors need different motor ports");
         if (m._motorType != first._motorType || m._countPerRevolution != first._countPerRevolution)
@@ -171,7 +171,7 @@ bool EvoMotionGroup::begin()
             return fail("the motors need encoders");
     }
     if (!customProfile && !evoMotorProfile(first._motorType, profile))
-        return fail("no profile for this motor type: use setMotorProfile()");
+        return fail("no profile for this motor type: use set_profile()");
     if (!(profile.perRpm > 0) || !(profile.offset >= 0) || !(profile.perAccel >= 0))
         return fail("the motor profile is not valid");
     const char *why = "";

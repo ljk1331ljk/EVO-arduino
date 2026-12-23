@@ -31,7 +31,7 @@
 
 #include "matrix.h"
 
-namespace imu {
+namespace evo_imumaths {
 
 class Quaternion {
 public:
@@ -209,6 +209,6 @@ private:
   double _w, _x, _y, _z;
 };
 
-} // namespace imu
+} // namespace evo_imumaths
 
 #endif

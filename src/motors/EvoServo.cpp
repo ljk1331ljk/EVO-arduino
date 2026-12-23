@@ -10,6 +10,10 @@ EvoServo::EvoServo(EvoX1EV2 &board, ServoChannel channel, ServoType type)
 EvoServo::EvoServo(ServoChannel servoChannel, ServoType servoType)
 {
     _servoChannel = static_cast<uint8_t>(servoChannel);
+    if (_servoChannel >= SelectedEvoController::SERVO_COUNT)
+    {
+        _servoChannel = static_cast<uint8_t>(SERVOUNDEFINED);
+    }
     switch (servoType)
     {
     case SG90:
@@ -33,11 +37,16 @@ EvoServo::EvoServo(ServoChannel servoChannel, ServoType servoType)
         setRange(0, 180);
         break;
     }
+    // Pulses in microseconds instead of PCA9685 steps.
+    if (SelectedEvoController::HAS_MOTOR_CONTROLLER) setPulse(500, 2500);
 }
 
 void EvoServo::begin()
 {
-    if (_board) return;
+    if (!_board) _board = EvoX1EV2::motorBoard();
+    if (_board || SelectedEvoController::HAS_MOTOR_CONTROLLER) return;
+    if (_servoChannel == static_cast<uint8_t>(SERVOUNDEFINED))
+        return;
     driver.begin();
 }
 void EvoServo::setPulse(int minPulse, int maxPulse)
@@ -57,6 +66,8 @@ void EvoServo::write(int position)
         writeMicroseconds(map(constrain(position, _minRange, _maxRange), _minRange, _maxRange, _minPulse, _maxPulse));
         return;
     }
+    if (_servoChannel == static_cast<uint8_t>(SERVOUNDEFINED))
+        return;
     driver.setPWMFreq(100);
     driver.setPWM(_servoChannel, 0, map(position, _minRange, _maxRange, _minPulse, _maxPulse));
 }
@@ -93,6 +104,8 @@ void EvoServo::setPWM(int on, int off)
         _board->servoWriteMicroseconds(_servoChannel + 1, (off - on) * 20000L / 4096);
         return;
     }
+    if (_servoChannel == static_cast<uint8_t>(SERVOUNDEFINED))
+        return;
     driver.setPWMFreq(100);
     driver.setPWM(_servoChannel, on, off);
 }

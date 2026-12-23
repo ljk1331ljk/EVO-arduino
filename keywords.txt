@@ -4,15 +4,9 @@ selectI2CChannel KEYWORD2
 getBattery KEYWORD2
 playTone KEYWORD2
 EvoX1EV2	KEYWORD1
-EvoDriveBase	KEYWORD1
 EvoMotorProfile	KEYWORD1
-setRobot	KEYWORD2
-setMotion	KEYWORD2
 straight	KEYWORD2
 Hub	KEYWORD1
-HubX1	KEYWORD1
-Motor	KEYWORD1
-DriveBase	KEYWORD1
 ColorSensor	KEYWORD1
 DistanceSensor	KEYWORD1
 IMU	KEYWORD1
@@ -20,7 +14,6 @@ TouchSensor	KEYWORD1
 StopWatch	KEYWORD1
 Color	KEYWORD1
 Stop	KEYWORD1
-Direction	KEYWORD1
 Axis	KEYWORD1
 turn	KEYWORD2
 arc	KEYWORD2
@@ -41,3 +34,11 @@ play_notes	KEYWORD2
 beep	KEYWORD2
 heading	KEYWORD2
 reset_heading	KEYWORD2
+EvoMotor	KEYWORD1
+EvoMotorPair	KEYWORD1
+EvoX1E	KEYWORD1
+EvoX1P	KEYWORD1
+run_speed	KEYWORD2
+set_robot	KEYWORD2
+set_profile	KEYWORD2
+use_gyro	KEYWORD2

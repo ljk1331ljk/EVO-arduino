@@ -1,30 +1,54 @@
+/**
+ * @file Evo.h
+ * @brief Everything in the library. Choose the board with a build flag: EVO_BOARD_X1E,
+ * EVO_BOARD_X1P or EVO_BOARD_X1EV2 (EvolutionX1E V4.0).
+ */
+
 #ifndef EVO_H
 #define EVO_H
 
-#define LIBRARY_VERSION "1.0.0-beta"
+#define EVO_LIBRARY_VERSION "2.0.0-beta"
 
-#include "EVOX1.h"
+#include "controllers/ControllerDefinition.h"
+#include "controllers/SelectedController.h"
 #include "EvoX1EV2.h"
 
 #include "helper/EvoHC05.h"
-#include "helper/OTAHandler.h"
+#include "helper/EvoI2CDevice.h"
 #include "helper/EvoPWMDriver.h"
+#include "helper/EvoSensorPort.h"
+#include "helper/OTAHandler.h"
+#include "helper/Tones.h"
 
 #include "motors/EvoMotor.h"
 #include "motors/EvoServo.h"
 
-#include "robotics/EvoDriveBase.h"
 #include "robotics/EvoMotorPair.h"
 #include "robotics/EvoTrace.h"
 
 #include "sensors/EV3ColorSensor.h"
 #include "sensors/EV3TouchSensor.h"
+#include "sensors/EvoHuskyLens.h"
+#include "sensors/EvoIMU.h"
+#include "sensors/EvoLineLeader.h"
+#include "sensors/EvoOLED.h"
 #include "sensors/EvoRGBColorSensor.h"
 #include "sensors/EvoTOF.h"
-#include "sensors/EvoIMU.h"
-#include "sensors/EvoHuskyLens.h"
-#include "sensors/EvoOLED.h"
-#include "sensors/EvoLineLeader.h"
 #include "sensors/EvoTriButton.h"
+
+#include "pybricks/EvoHub.h"
+#include "pybricks/EvoSensors.h"
+
+using evolib::Acceleration;
+using evolib::Axis;
+using evolib::Buttons;
+using evolib::Color;
+using evolib::ColorSensor;
+using evolib::DistanceSensor;
+using evolib::Hub;
+using evolib::IMU;
+using evolib::StopWatch;
+using evolib::TouchSensor;
+using evolib::wait;
 
 #endif

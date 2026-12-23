@@ -1,29 +1,21 @@
-Pybricks-style classes
-======================
+Hub and sensors with Pybricks names
+===================================
 
-``#include <EvoPybricks.h>`` and ``using namespace evo;``. ``PYBRICKS.md`` in the
-library compares every function with Pybricks.
+``PYBRICKS.md`` in the library compares every function with Pybricks. The
+movement functions are part of ``EvoMotor`` and ``EvoMotorPair``.
 
-.. doxygenclass:: evo::DriveBase
+.. doxygenclass:: evolib::Hub
    :project: API
    :members:
 
-.. doxygenclass:: evo::Motor
+.. doxygenclass:: evolib::ColorSensor
    :project: API
    :members:
 
-.. doxygenclass:: evo::Hub
+.. doxygenclass:: evolib::DistanceSensor
    :project: API
    :members:
 
-.. doxygenclass:: evo::ColorSensor
-   :project: API
-   :members:
-
-.. doxygenclass:: evo::DistanceSensor
-   :project: API
-   :members:
-
-.. doxygenclass:: evo::IMU
+.. doxygenclass:: evolib::IMU
    :project: API
    :members:

@@ -1,6 +1,6 @@
 #include "EvoParameters.h"
 
-namespace evo
+namespace evolib
 {
     const Color Color::RED(0), Color::ORANGE(30), Color::YELLOW(60), Color::GREEN(120), Color::CYAN(180), Color::BLUE(240),
         Color::VIOLET(270), Color::MAGENTA(300), Color::WHITE(0, 0, 100), Color::GRAY(0, 0, 50), Color::BLACK(0, 0, 10),

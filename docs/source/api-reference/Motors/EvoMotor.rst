@@ -105,3 +105,50 @@
 
 .. doxygenfunction:: EvoMotor::setStopBehaviour
    :project: API
+
+.. rubric:: Degrees and degrees per second (EvoX1EV2)
+
+.. doxygenfunction:: EvoMotor::run_speed
+   :project: API
+
+.. doxygenfunction:: EvoMotor::dc
+   :project: API
+
+.. doxygenfunction:: EvoMotor::run_time
+   :project: API
+
+.. doxygenfunction:: EvoMotor::run_angle
+   :project: API
+
+.. doxygenfunction:: EvoMotor::run_target
+   :project: API
+
+.. doxygenfunction:: EvoMotor::run_until_stalled
+   :project: API
+
+.. doxygenfunction:: EvoMotor::track_target
+   :project: API
+
+.. doxygenfunction:: EvoMotor::angle
+   :project: API
+
+.. doxygenfunction:: EvoMotor::reset_angle
+   :project: API
+
+.. doxygenfunction:: EvoMotor::speed
+   :project: API
+
+.. doxygenfunction:: EvoMotor::stalled
+   :project: API
+
+.. doxygenfunction:: EvoMotor::done
+   :project: API
+
+.. doxygenfunction:: EvoMotor::limits
+   :project: API
+
+.. doxygenfunction:: EvoMotor::set_profile
+   :project: API
+
+.. doxygenfunction:: EvoMotor::last_error
+   :project: API

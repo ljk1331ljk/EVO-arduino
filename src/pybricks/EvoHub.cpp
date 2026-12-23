@@ -1,6 +1,6 @@
 #include "EvoHub.h"
 
-namespace evo
+namespace evolib
 {
     // ------------------------------------------------------------ Light
 
@@ -15,7 +15,7 @@ namespace evo
     {
         uint8_t r, g, b;
         color.rgb(r, g, b);
-        _board.rgb(r, g, b);
+        _board.setRGB(r, g, b);
     }
 
     void Light::on(const Color &color)
@@ -88,9 +88,9 @@ namespace evo
     void Speaker::beep(int frequency, int duration)
     {
         if (duration < 0)
-            _board.tone(constrain(frequency, 64, 24000), -1);
+            _board.playTone(constrain(frequency, 64, 24000));
         else if (duration > 0)
-            _board.tone(constrain(frequency, 64, 24000), duration);
+            _board.playTone(constrain(frequency, 64, 24000), duration);
     }
 
     bool Speaker::play_notes(std::initializer_list<const char *> notes, int tempo)
@@ -124,7 +124,7 @@ namespace evo
             // A short pause separates notes, unless they are tied with _.
             const uint32_t gap = *p == '_' ? 0 : time / 8;
             if (frequency)
-                _board.tone(frequency, time - gap);
+                _board.playTone(frequency, time - gap);
             else
                 delay(time - gap);
             delay(gap);
@@ -136,8 +136,8 @@ namespace evo
 
     U8G2 &Screen::start()
     {
-        EvoBoardDisplay &d = _board.display();
-        d.selectI2CChannel(SSD1309_CHANNEL);
+        EvoBoardDisplay &d = _board;
+        d.selectDisplay();
         d.setFontSize(8);
         return d.display;
     }
@@ -220,7 +220,7 @@ namespace evo
 
     int Battery::voltage()
     {
-        const float volts = _board.volts();
+        const float volts = _board.getBattery();
         return isnan(volts) ? 0 : lroundf(volts * 1000);
     }
 }

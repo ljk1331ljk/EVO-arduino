@@ -98,31 +98,30 @@ The factory image must have TBYB **off** so it can boot normally after first pro
 
 ## Straight S-curve moves (firmware 1.3)
 
-`EvoDriveBase` drives a two-wheel robot a set distance on its encoders, at 100 Hz. Program `examples/EvoX1EV2/EmbeddedSpiFirmwareUpdate` once first; `begin()` reports an error on older firmware.
+`EvoMotorPair` drives a two-wheel robot in mm and degrees on its encoders, at 100 Hz. Program `examples/EvoX1EV2/EmbeddedSpiFirmwareUpdate` once first; `begin()` reports an error on older firmware.
 
 ```cpp
 EvoX1EV2 board;
 EvoMotor left(M1, EVOMotor300, true), right(M2, EVOMotor300);
-EvoDriveBase robot(left, right);
-// after begin() of the board and both motors:
-robot.setRobot(64, 124, 0.0195);   // wheel diameter mm, wheel spacing mm, trim
-robot.setMotion(330, 400, 300);    // top speed mm/s, acceleration, deceleration mm/s^2
+EvoMotorPair robot(left, right, 64, 124, 0.0195); // wheel diameter mm, wheel spacing mm, trim
+// after board.begin():
+robot.settings(330, {400, 300});   // top speed mm/s, {acceleration, deceleration} mm/s^2
 robot.straight(250);
-robot.straight(-250, 150, 400, 300); // motion for this move only
+robot.turn(90);
 ```
 
 | Set | When | Values |
 |---|---|---|
 | Motor profile | Once per motor type and supply voltage | `offset`, `perRpm`, `perAccel` in `src/motors/EvoMotorProfile.h` |
 | Robot | Once per robot | Wheel diameter, wheel spacing, trim |
-| Motion | Per robot or per move | Top speed, acceleration, deceleration |
+| Motion: `settings()` | Per robot, or before a move | Top speed, acceleration, deceleration |
 
-- The top speed is lowered when the distance is too short to reach it. `lastTopSpeed()` returns the speed used.
+- The top speed is lowered when the distance is too short to reach it.
 - Trim is the left wheel's travel per turn over the right's, minus 1. Raise it if the robot drifts right going forward.
 - Encoders cannot see wheel slip, so the real heading also depends on the floor and wheels.
 - The gains were tuned on one robot (64 mm wheels, 124 mm spacing).
 
-To profile a new motor type, raise the wheels, enable `motorSlowDecay(true)` and hold several constant powers in both directions. Fit `power = offset + perRpm * rpm` to the steady speeds, then find `perAccel` from speed steps. Average the motors, then add the profile and a case in `EvoMotorProfile.h`, or pass it to `setMotorProfile()`.
+To profile a new motor type, raise the wheels, enable `motorSlowDecay(true)` and hold several constant powers in both directions. Fit `power = offset + perRpm * rpm` to the steady speeds, then find `perAccel` from speed steps. Average the motors, then add the profile in `EvoMotorProfile.h` and a case in `EvoMotion.h`, or pass it to `set_profile()`.
 
 Firmware 1.3 also adds `motorBatch()`, which sets several motors and reads all counts in one message, and `motorSlowDecay()`, which brakes instead of coasting between PWM pulses.
 
