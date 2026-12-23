@@ -1,0 +1,4 @@
+#pragma once
+#define EVO_UPDATE_SIZE 14336u
+#define EVO_UPDATE_CRC 0x3b33d21bu
+#define EVO_UPDATE_VERSION 0x00010003u

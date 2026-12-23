@@ -100,6 +100,12 @@ Library Showcases
    :gutter: 2
 
    .. grid-item-card::
+      :link: Robotics/EvoDriveBase
+      :link-type: doc
+
+      **Straight S-Curve Moves (EvoX1EV2)**
+
+   .. grid-item-card::
       :link: Robotics/EvoMotorPair
       :link-type: doc
 
@@ -146,5 +152,6 @@ Library Showcases
    :maxdepth: 2
    :caption: Robotics
 
+   Robotics/EvoDriveBase
    Robotics/EvoMotorPair
    Robotics/EvoTrace
