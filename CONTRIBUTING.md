@@ -11,3 +11,17 @@
 GitHub compiles every example for the X1E, X1P and EvoX1EV2 on each push and pull request (`.github/workflows/build.yml`). Merge only when it is green. It cannot test a robot, so do that in step 3.
 
 To compile the examples of one board yourself: `python tools/build_examples.py X1EV2`
+
+## Before 2.0.0 goes to main
+
+`main` has a revert (02b4704) of the first EvoX1EV2 support, so a direct merge of `main` conflicts and drops those files. Undo the revert first, on the staging branch:
+
+```text
+git fetch origin
+git switch -c restore-evox1ev2 origin/main
+git revert 02b4704
+git switch v2.0.0-staging
+git merge restore-evox1ev2
+```
+
+The merge must not change any file in staging. Do the same before `main` is merged into `develop`.
