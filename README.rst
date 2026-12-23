@@ -1,18 +1,21 @@
 EVO Arduino Library
 ===================
 
-One library supports the EVO X1E, the EVO X1P and the EvoX1EV2. Controller selection is made at
-compile time and user code instantiates the concrete controller:
+One library supports the EVO X1E, the EVO X1P and the EvoX1EV2. The program names its board:
 
 .. code-block:: cpp
 
    #include <Evo.h>
 
-   EvoX1E evo; // Build with -DEVO_BOARD_X1E
+   EvoX1E evo; // or EvoX1P evo; or EvoX1EV2 evo;
 
-Use ``EvoX1P evo`` with ``-DEVO_BOARD_X1P`` for the X1P, and ``EvoX1EV2 evo``
-with ``-DEVO_BOARD_X1EV2`` for the EvoX1EV2. A copy-ready
-PlatformIO project is available in ``examples/PlatformIO``.
+The EvoX1E needs no other setting. For the EvoX1P and the EvoX1EV2, select the same board:
+
+- Arduino IDE: add ``https://raw.githubusercontent.com/ljk1331ljk/EVO-arduino/main/boards/package_evo_index.json``
+  to the additional boards manager URLs, install **Evo Boards** (it needs the esp32 boards by
+  Espressif Systems, version 3 or newer) and choose the board in Tools > Board.
+- PlatformIO: copy the file of the board from ``boards/platformio`` to a folder ``boards`` in the
+  project, and use ``board = evox1p`` or ``board = evox1ev2``. See ``examples/PlatformIO``.
 
 Documentation: https://evo.readthedocs.io
 

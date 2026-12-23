@@ -1,7 +1,7 @@
 /**
  * @file Evo.h
- * @brief Everything in the library. Choose the board with a build flag: EVO_BOARD_X1E,
- * EVO_BOARD_X1P or EVO_BOARD_X1EV2.
+ * @brief Everything in the library. The program names its board: EvoX1E, EvoX1P or
+ * EvoX1EV2. Select the same board in the Arduino IDE or PlatformIO.
  */
 
 #ifndef EVO_H

@@ -1,5 +1,6 @@
 #ifndef EVO_X1P_H
 #define EVO_X1P_H
+#include "BoardChoice.h"
 #include "ControllerDefinition.h"
 #include "EvoController.h"
 class EvoX1P : public EvoController
@@ -7,6 +8,13 @@ class EvoX1P : public EvoController
 public:
     static constexpr EvoControllerId ID = 2;
     static constexpr const char *NAME = "Evo X1P";
+    template <int chosen = EVO_CHOSEN_BOARD>
+    EvoX1P()
+    {
+        static_assert(chosen == ID, "This program uses EvoX1P, but another board is selected. "
+                                    "Arduino IDE: choose EvoX1P in Tools > Board. PlatformIO: use its board file or -DEVO_BOARD_X1P.");
+        evoLibraryBuiltForThisBoard();
+    }
     static constexpr bool HAS_RGB_LED = false;
     static constexpr bool HAS_DISPLAY = true;
     static constexpr bool HAS_BUZZER = true;

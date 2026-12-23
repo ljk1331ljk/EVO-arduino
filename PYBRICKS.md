@@ -3,7 +3,7 @@
 `Evo.h` has functions and classes with the names, units and behaviour of [Pybricks](https://docs.pybricks.com), in Arduino C++. The movement functions belong to `EvoMotor` and `EvoMotorPair`, next to their older functions that take motor power.
 
 ```cpp
-#include <Evo.h>   // build with -DEVO_BOARD_X1EV2
+#include <Evo.h>   // select the board EvoX1EV2
 
 Hub hub;
 EvoMotor left(M1, EVOMotor300, true), right(M2, EVOMotor300);   // true: turns the other way

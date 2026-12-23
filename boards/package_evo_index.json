@@ -1,0 +1,41 @@
+{
+  "packages": [
+    {
+      "name": "evo",
+      "maintainer": "Evo",
+      "websiteURL": "https://github.com/ljk1331ljk/EVO-arduino",
+      "email": "",
+      "help": {
+        "online": "https://evo.readthedocs.io"
+      },
+      "platforms": [
+        {
+          "name": "Evo Boards",
+          "architecture": "esp32",
+          "version": "1.0.0",
+          "category": "Contributed",
+          "help": {
+            "online": "https://evo.readthedocs.io"
+          },
+          "url": "https://github.com/ljk1331ljk/EVO-arduino/releases/download/boards-v1.0.0/evo-boards-1.0.0.zip",
+          "archiveFileName": "evo-boards-1.0.0.zip",
+          "checksum": "SHA-256:c27e7e6667994a62a30c334730e416f683fe07723e6a65344bef3dcb8f693103",
+          "size": "54452",
+          "boards": [
+            {
+              "name": "EvoX1E"
+            },
+            {
+              "name": "EvoX1P"
+            },
+            {
+              "name": "EvoX1EV2"
+            }
+          ],
+          "toolsDependencies": []
+        }
+      ],
+      "tools": []
+    }
+  ]
+}
