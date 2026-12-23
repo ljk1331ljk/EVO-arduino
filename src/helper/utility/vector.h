@@ -28,7 +28,7 @@
 #include <stdint.h>
 #include <string.h>
 
-namespace imu {
+namespace evo_imumaths {
 
 template <uint8_t N> class Vector {
 public:
@@ -179,6 +179,6 @@ template <> inline Vector<3> Vector<3>::cross(const Vector &v) const {
                 p_vec[0] * v.p_vec[1] - p_vec[1] * v.p_vec[0]);
 }
 
-} // namespace imu
+} // namespace evo_imumaths
 
 #endif

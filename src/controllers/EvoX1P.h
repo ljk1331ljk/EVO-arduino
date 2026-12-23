@@ -18,6 +18,7 @@ public:
     static constexpr bool HAS_BOOT_LED = true;
     static constexpr bool HAS_SHUTDOWN_PIN = true;
     static constexpr bool HAS_NSLEEP_PIN = true;
+    static constexpr bool HAS_MOTOR_CONTROLLER = false;
     static constexpr uint8_t MOTOR_COUNT = 4;
     static constexpr uint8_t SERVO_COUNT = 4;
     static constexpr uint8_t GPIO_COUNT = 4;

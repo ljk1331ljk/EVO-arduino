@@ -3,8 +3,10 @@
 
 #include <Arduino.h>
 #include "ControllerDefinition.h"
+#include "../helper/EvoBoardDisplay.h"
 
-class EvoController
+/** What every EVO board can do. The display functions are in EvoBoardDisplay. */
+class EvoController : public EvoBoardDisplay
 {
 public:
     void begin();
@@ -16,8 +18,6 @@ public:
     uint8_t getGPIOCount() const;
     uint8_t getButtonCount() const;
     uint8_t getI2CChannelCount() const;
-    bool selectI2CChannel(I2CChannel channel);
-    int scanI2CChannel(I2CChannel channel, uint8_t *addresses, int maxAddresses = 5);
 
     bool hasRGBLed() const;
     bool hasDisplay() const;
@@ -47,21 +47,8 @@ public:
     void playTone(unsigned int frequency, int duration = -1, bool blocking = true);
     void stopTone();
 
-    void flipDisplayOrientation(bool flip = true);
-    void clearDisplay();
-    void setFontSize(uint8_t size);
-    void writeToDisplay(int value, int x, int y, bool clear = false, bool draw = false);
-    void writeToDisplay(double value, int x, int y, bool clear = false, bool draw = false);
-    void writeToDisplay(const char *value, int x, int y, bool clear = false, bool draw = false);
-    void writeLineToDisplay(int value, int line, bool clear = false, bool draw = false);
-    void writeLineToDisplay(double value, int line, bool clear = false, bool draw = false);
-    void writeLineToDisplay(const char *value, int line, bool clear = false, bool draw = false);
-    void drawDisplay();
-    void drawPixel(int x, int y, bool clear = false, bool draw = false);
-    void drawLine(int x0, int y0, int x1, int y1, bool clear = false, bool draw = false);
-    void drawRect(int x, int y, int width, int height, bool fill = false, bool clear = false, bool draw = false);
-    void drawCircle(int x, int y, int radius, bool fill = false, bool clear = false, bool draw = false);
-    void drawTriangle(int x0, int y0, int x1, int y1, int x2, int y2, bool clear = false, bool draw = false);
+    /** Color of the light on the board, 0 to 255 each. Boards without a light ignore it. */
+    void setRGB(int r, int g, int b);
 };
 
 #endif

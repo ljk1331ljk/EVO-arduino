@@ -10,7 +10,8 @@ I2CDevice &I2CDevice::getInstance()
 
 // Private constructor
 I2CDevice::I2CDevice()
-    : wire(Wire),
+    : mutex(xSemaphoreCreateRecursiveMutex()),
+      wire(Wire),
       muxAddr(SelectedEvoController::TCA9548A_ADDR),
       initialized(false),
       sdaPin(SelectedEvoController::SDA0_PIN),
@@ -75,6 +76,18 @@ uint8_t I2CDevice::getMuxChannel(I2CChannel channel) const
 uint8_t I2CDevice::getChannel()
 {
     return static_cast<uint8_t>(channelSelected) + 1;
+}
+
+void I2CDevice::lock()
+{
+    if (mutex)
+        xSemaphoreTakeRecursive(mutex, portMAX_DELAY);
+}
+
+void I2CDevice::unlock()
+{
+    if (mutex)
+        xSemaphoreGiveRecursive(mutex);
 }
 
 // Get I2C bus

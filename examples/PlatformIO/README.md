@@ -1,13 +1,14 @@
 # EVO PlatformIO example
 
-Open this folder as a PlatformIO project. Select either the `EVO_X1E` or
-`EVO_X1P` environment, then build and upload normally.
+Open this folder as a PlatformIO project. Select the `EVO_X1E`,
+`EVO_X1P` or `EVO_X1EV2` environment, then build and upload normally.
 
 From a terminal in this folder:
 
 ```text
 pio run -e EVO_X1E
 pio run -e EVO_X1P
+pio run -e EVO_X1EV2
 ```
 
 The shared environment contains the framework, local library dependency,

@@ -5,6 +5,8 @@
 EvoX1E evo;
 #elif defined(EVO_BOARD_X1P)
 EvoX1P evo;
+#elif defined(EVO_BOARD_X1EV2)
+EvoX1EV2 evo;
 #endif
 
 // Compile-only coverage for the public motor API. This function is never
@@ -22,6 +24,21 @@ EvoX1P evo;
     servo.setRange(0, 180);
     servo.setPulse(300, 1200);
     servo.write(90);
+}
+
+// Compile-only coverage for the moves in mm and degrees. Only an EvoX1EV2 can
+// do them; other boards return false and explain why in last_error().
+[[maybe_unused]] static void verifyMoveApi()
+{
+    EvoMotor left(M1, EVOMotor300, true), right(M2, EVOMotor300);
+    EvoMotorPair robot(left, right, 64, 124);
+    IMU imu(I2C4);
+    robot.settings(330, {400, 300});
+    if (!robot.use_gyro(imu) || !robot.straight(250) || !robot.turn(90))
+        Serial.println(robot.last_error());
+    left.run_speed(300);
+    left.run_angle(300, 90, Stop::BRAKE, false);
+    left.stop();
 }
 
 // Compile-only coverage for battery readings. This function is not called,

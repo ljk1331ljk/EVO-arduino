@@ -303,8 +303,8 @@ public:
   void getCalibration(uint8_t *system, uint8_t *gyro, uint8_t *accel,
                       uint8_t *mag);
 
-  imu::Vector<3> getVector(adafruit_vector_type_t vector_type);
-  imu::Quaternion getQuat();
+  evo_imumaths::Vector<3> getVector(adafruit_vector_type_t vector_type);
+  evo_imumaths::Quaternion getQuat();
   int8_t getTemp();
 
   /* Adafruit_Sensor implementation */
