@@ -4,6 +4,7 @@
 #define LIBRARY_VERSION "1.0.0-beta"
 
 #include "EVOX1.h"
+#include "EvoX1EV2.h"
 
 #include "helper/EvoHC05.h"
 #include "helper/OTAHandler.h"
@@ -12,6 +13,7 @@
 #include "motors/EvoMotor.h"
 #include "motors/EvoServo.h"
 
+#include "robotics/EvoDriveBase.h"
 #include "robotics/EvoMotorPair.h"
 #include "robotics/EvoTrace.h"
 
