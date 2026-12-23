@@ -1,0 +1,18 @@
+name=Evo Boards
+version=1.0.0
+
+# Compiling and uploading are done by the esp32 package by Espressif Systems. Its tools are
+# looked up in this package, so these lines point back to it. tools/partitions is a copy.
+tools.gen_esp32part.cmd=python3 "{build.core.platform.path}/tools/gen_esp32part.py"
+tools.gen_esp32part.cmd.windows="{build.core.platform.path}\tools\gen_esp32part.exe"
+tools.gen_insights_pkg.cmd=python3 "{build.core.platform.path}"/tools/gen_insights_package.py
+tools.gen_insights_pkg.cmd.windows="{build.core.platform.path}\tools\gen_insights_package.exe"
+tools.esp_ota.cmd=python3 "{build.core.platform.path}/tools/espota.py" -r
+tools.esp_ota.cmd.windows="{build.core.platform.path}\tools\espota.exe" -r
+tools.esptool_py.network_cmd=python3 "{build.core.platform.path}/tools/espota.py" -r
+tools.esptool_py.network_cmd.windows="{build.core.platform.path}\tools\espota.exe" -r
+tools.esptool_py.upload.flash_prefix=python3 "{build.core.platform.path}/tools/flasher.py"
+tools.esptool_py.upload.flash_prefix.windows="{build.core.platform.path}\tools\flasher.exe"
+tools.esptool_py_app_only.upload.flash_prefix=python3 "{build.core.platform.path}/tools/flasher.py"
+tools.esptool_py_app_only.upload.flash_prefix.windows="{build.core.platform.path}\tools\flasher.exe"
+debug.svd_file={build.core.platform.path}/tools/ide-debug/svd/{build.mcu}.svd

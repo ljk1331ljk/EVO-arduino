@@ -2,6 +2,7 @@
 #define EVO_X1EV2_H
 #include <Arduino.h>
 #include <SPI.h>
+#include "controllers/BoardChoice.h"
 #include "controllers/EvoController.h"
 #include "helper/Tones.h"
 #include <freertos/FreeRTOS.h>
@@ -36,7 +37,13 @@ public:
     static constexpr uint8_t DISPLAY_I2C_PORT = 7;
     static constexpr uint8_t TCA9548A_ADDR = 0x70, SSD1309_ADDR = 0x3C, BATTERY_CHARGER_ADDRESS = 0x6A, PCA9685PW_ADDRESS = 0x40;
 
-    explicit EvoX1EV2(SPIClass &spi=SPI): _spi(spi) {}
+    template <int chosen = EVO_CHOSEN_BOARD>
+    explicit EvoX1EV2(SPIClass &spi = SPI) : _spi(spi)
+    {
+        static_assert(chosen == ID, "This program uses EvoX1EV2, but another board is selected. "
+                                    "Arduino IDE: choose EvoX1EV2 in Tools > Board. PlatformIO: use its board file or -DEVO_BOARD_X1EV2.");
+        evoLibraryBuiltForThisBoard();
+    }
     ~EvoX1EV2();
     EvoX1EV2(const EvoX1EV2&)=delete;
     EvoX1EV2& operator=(const EvoX1EV2&)=delete;

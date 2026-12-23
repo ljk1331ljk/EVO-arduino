@@ -97,6 +97,8 @@ void EvoController::begin()
     setRGB(0, 0, 0);
 }
 
+void evoLibraryBuiltForThisBoard() {}
+
 const char *EvoController::getControllerName() const { return SelectedEvoController::NAME; }
 EvoControllerId EvoController::getControllerId() const { return SelectedEvoController::ID; }
 uint8_t EvoController::getMotorCount() const { return SelectedEvoController::MOTOR_COUNT; }

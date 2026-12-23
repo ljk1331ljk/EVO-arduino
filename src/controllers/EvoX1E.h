@@ -1,11 +1,19 @@
 #ifndef EVO_X1E_H
 #define EVO_X1E_H
+#include "BoardChoice.h"
 #include "ControllerDefinition.h"
 #include "EvoController.h"
 class EvoX1E : public EvoController {
 public:
     static constexpr EvoControllerId ID = 1;
     static constexpr const char *NAME = "Evo X1E";
+    template <int chosen = EVO_CHOSEN_BOARD>
+    EvoX1E()
+    {
+        static_assert(chosen == ID, "This program uses EvoX1E, but another board is selected. "
+                                    "Arduino IDE: choose EvoX1E in Tools > Board. PlatformIO: use its board file or -DEVO_BOARD_X1E.");
+        evoLibraryBuiltForThisBoard();
+    }
     static constexpr bool HAS_RGB_LED = true;
     static constexpr bool HAS_DISPLAY = true;
     static constexpr bool HAS_BUZZER = true;
@@ -42,9 +50,10 @@ public:
     static constexpr uint8_t I2C1=0,I2C2=1,I2C3=2,I2C4=3,I2C5=4,I2C6=5,I2C7=6,I2C8=7;
     static constexpr uint8_t DISPLAY_I2C_PORT=7;
     static constexpr uint8_t TCA9548A_ADDR=0x70,SSD1309_ADDR=0x3C,SSD1309_CHANNEL_NUMBER=8,BATTERY_CHARGER_ADDRESS=0x6A,PCA9685PW_ADDRESS=0x40;
-    static EvoX1E &getInstance()
+    template <class Board = EvoX1E>
+    static Board &getInstance()
     {
-        static EvoX1E instance;
+        static Board instance;
         return instance;
     }
 };

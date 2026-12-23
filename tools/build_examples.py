@@ -21,12 +21,14 @@ def main():
     source = project / "src"
     project.mkdir(parents=True, exist_ok=True)
     # One project for all examples, so that the library is compiled only once.
-    (project / "platformio.ini").write_text(f"""[env:{board}]
+    # The X1E is built without a board choice, as its users have it.
+    (project / "platformio.ini").write_text(f"""[platformio]
+boards_dir = {(ROOT / "boards" / "platformio").as_posix()}
+[env:{board}]
 platform = espressif32@7.0.1
-board = esp32-s3-devkitm-1
+board = {"esp32-s3-devkitm-1" if board == "X1E" else "evo" + board.lower()}
 framework = arduino
-build_unflags = -std=gnu++11
-build_flags = -std=gnu++17 -DARDUINO_USB_CDC_ON_BOOT=1 -DEVO_BOARD_{board}
+build_flags = {"-DARDUINO_USB_CDC_ON_BOOT=1" if board == "X1E" else ""}
 lib_deps = symlink://{ROOT.as_posix()}
 """)
     folder = ROOT / "examples" / FOLDERS[board]

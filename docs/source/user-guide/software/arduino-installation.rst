@@ -56,6 +56,21 @@ Board Installation
          :width: 100%
          :align: center
 
+Evo Boards
+^^^^^^^^^^
+
+The Evo board package adds the Evo boards to the Tools menu. You need it for the EvoX1P and the EvoX1EV2. For the EvoX1E it is optional.
+
+1. Go to File :octicon:`arrow-right` Preferences and add this line to **Additional boards manager URLs**:
+
+   .. code-block:: text
+
+      https://raw.githubusercontent.com/ljk1331ljk/EVO-arduino/main/boards/package_evo_index.json
+
+2. Search for "evo" in the Boards Manager and install **Evo Boards**. Keep **esp32 by Espressif Systems** installed, version 3 or newer: the Evo boards use it.
+
+The Boards Manager shows when there is an update.
+
 Library Installation
 --------------------
 

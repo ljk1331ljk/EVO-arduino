@@ -11,6 +11,4 @@ pio run -e EVO_X1P
 pio run -e EVO_X1EV2
 ```
 
-The shared environment contains the framework, local library dependency,
-USB serial setting, and C++17 requirement. Each controller environment only
-selects its PlatformIO board and compile-time EVO controller definition.
+The board files in `boards/platformio` choose the EVO board and enable the USB serial port.
