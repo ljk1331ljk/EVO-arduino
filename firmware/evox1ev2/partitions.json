@@ -1,8 +1,0 @@
-{
-  "version": [1, 0],
-  "unpartitioned": {"families": ["absolute"], "permissions": {"secure": "r", "nonsecure": "r", "bootloader": "rw"}},
-  "partitions": [
-    {"name": "EVO A", "id": 0, "start": "4K", "size": "1020K", "families": ["rp2350-arm-s"], "permissions": {"secure": "rw", "nonsecure": "r", "bootloader": "rw"}},
-    {"name": "EVO B", "id": 0, "start": "1024K", "size": "1020K", "families": ["rp2350-arm-s"], "permissions": {"secure": "rw", "nonsecure": "r", "bootloader": "rw"}, "link": ["a", 0]}
-  ]
-}
