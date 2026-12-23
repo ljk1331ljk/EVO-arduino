@@ -78,8 +78,9 @@ public:
     /** Call periodically (<250 ms) while running motors to maintain the 500 ms lease. */
     bool heartbeat() { return connected(); }
     uint32_t firmwareVersion() const { return _version; }
-    /** SPI clock to the RP2354B in Hz, 26.67 MHz by default. 40 MHz corrupts replies.
-     * Lower it if exchanges fail. Every frame is protected by a CRC. */
+    /** SPI clock to the RP2354B in Hz, 10 MHz by default. As an SPI slave, the RP2354B
+     * needs 12.5 MHz (its 150 MHz clock / 12) or less. Faster clocks have worked in one
+     * program and corrupted frames in another. Every frame is protected by a CRC. */
     void setSpiFrequency(uint32_t hz) { _spiHz = hz; }
     uint8_t lastStatus() const { return _status; }
     /** Accept a TBYB image only after checking version/protocol and outputs. */
@@ -95,7 +96,7 @@ private:
     bool exchange(uint8_t command,uint32_t arg,const uint8_t *data,uint16_t size,uint8_t *reply=nullptr);
     bool waitReady(bool state,uint32_t timeout);
     SPIClass &_spi;
-    uint32_t _spiHz=26666666;
+    uint32_t _spiHz=10000000;
     SemaphoreHandle_t _mutex=nullptr;
     bool _batchSupported=false,_slowDecaySupported=false;
     uint8_t _partition=255;
