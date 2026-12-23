@@ -156,7 +156,7 @@ CRC detects accidental corruption; it does not authenticate images. These builds
 
 ## Protocol and recovery
 
-SPI0 slave, mode 0, 8-bit, MSB first. The library runs it at 26.67 MHz with about 0.1 us of CS high between bytes; 40 MHz corrupts replies. `setSpiFrequency()` lowers it. Each request and response is 288 bytes with CS pulsed low for each byte. Integers are little endian; CRC32 is IEEE over bytes 0..283. Header layout and command/status constants are shared in `src/helper/EvoX1EV2Protocol.h`. The host serializes SPI operations with a FreeRTOS mutex.
+SPI0 slave, mode 0, 8-bit, MSB first. The library runs it at 10 MHz with about 0.1 us of CS high between bytes. An RP2 SPI slave needs clk_peri / 12 or less, here 12.5 MHz. 26.67 MHz passed the Arduino bench test but corrupted requests from MicroPython, and 40 MHz corrupts every reply. `setSpiFrequency()` changes it. Each request and response is 288 bytes with CS pulsed low for each byte. Integers are little endian; CRC32 is IEEE over bytes 0..283. Header layout and command/status constants are shared in `src/helper/EvoX1EV2Protocol.h`. The host serializes SPI operations with a FreeRTOS mutex.
 
 The host sends a request when READY is low, then waits for READY high before clocking the response, then waits for READY low. The response echoes command/sequence. The controller times out partial transfers and response reads after two seconds. For transport loss in the middle of a phase, stop host traffic for more than two seconds or reset RUN before reconnecting. API calls are intended for task context, not ISR context. Own one board instance; do not run updates concurrently with motor-control tasks.
 
