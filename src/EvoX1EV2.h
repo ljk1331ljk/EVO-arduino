@@ -28,7 +28,8 @@ public:
     static constexpr bool HAS_BOOT_LED = false, HAS_SHUTDOWN_PIN = false, HAS_NSLEEP_PIN = false;
     static constexpr uint8_t MOTOR_COUNT = 6, SERVO_COUNT = 4, GPIO_COUNT = 4, BUTTON_COUNT = 3, I2C_CHANNEL_COUNT = 8;
     static constexpr uint8_t GPIO1 = 5, GPIO2 = 7, GPIO3 = 4, GPIO4 = 6; // connectors CN1 to CN4
-    static constexpr uint8_t buttonPin(uint8_t index) { return index == 0 ? 11 : (index == 1 ? 10 : 46); }
+    // Left, center and right with the text on the board upright: SW1, SW10 and SW2.
+    static constexpr uint8_t buttonPin(uint8_t index) { return index == 0 ? 46 : (index == 1 ? 11 : 10); }
     static constexpr MotorPinDefinition motorPins(uint8_t) { return MotorPinDefinition{0, 0, 0, 0}; } // on the RP2354B
     static constexpr uint8_t BUZZER_PIN = Buzzer, PIXEL_PIN = Pixels, PIXEL_COUNT = PixelCount;
     static constexpr uint16_t PIXEL_TYPE = 0x52; // NEO_GRB + NEO_KHZ800

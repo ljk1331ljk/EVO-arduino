@@ -41,6 +41,7 @@
 
 using evolib::Acceleration;
 using evolib::Axis;
+using evolib::Button;
 using evolib::Buttons;
 using evolib::Color;
 using evolib::ColorSensor;

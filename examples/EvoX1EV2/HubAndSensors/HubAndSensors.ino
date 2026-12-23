@@ -26,6 +26,7 @@ void loop() {
     Color hsv = color.hsv();
     Serial.printf("  %s h=%.0f s=%.0f v=%.0f  reflection %d%%", color.color().name(), hsv.h, hsv.s, hsv.v, color.reflection());
   }
+  if (hub.buttons.pressed(Button::CENTER)) Serial.print("  center button");
   if (eyes.begin()) Serial.printf("  %d mm", eyes.distance());
   if (imu.begin()) Serial.printf("  heading %.1f", imu.heading());
   Serial.println();

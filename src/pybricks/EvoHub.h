@@ -1,6 +1,6 @@
 /**
  * @file EvoHub.h
- * @brief Pybricks-style hub: light, speaker, screen, battery and button.
+ * @brief Pybricks-style hub: light, speaker, screen, battery and buttons.
  */
 
 #ifndef EVO_HUB_H
@@ -18,6 +18,8 @@ namespace evolib
     public:
         explicit Light(SelectedEvoController &board) : _board(board) {}
         void on(const Color &color);
+        /** One light, numbered from 1: the EvoX1EV2 has 4. The others keep their color. */
+        void on(const Color &color, int number);
         void off();
         /** Blinks in the background. Times in ms: {on, off, on, off, ...}. */
         void blink(const Color &color, std::initializer_list<uint32_t> durations);
@@ -93,13 +95,30 @@ namespace evolib
         SelectedEvoController &_board;
     };
 
-    /** The buttons on the board: one on the X1E, three on the X1P and the EvoX1EV2. */
-    class HubButton
+    /** Which buttons are pressed. */
+    class PressedButtons
     {
     public:
-        explicit HubButton(SelectedEvoController &board) : _board(board) {}
-        /** On the X1E the button shares its pin with the light: reading it pauses the light. */
-        bool pressed(int number = 1) { return _board.getButton(number) == PRESSED; }
+        explicit PressedButtons(uint8_t bits = 0) : _bits(bits) {}
+        bool contains(Button::Name button) const { return _bits & (1 << button); }
+        bool empty() const { return !_bits; }
+        bool operator==(const PressedButtons &other) const { return _bits == other._bits; }
+        bool operator!=(const PressedButtons &other) const { return _bits != other._bits; }
+
+    private:
+        uint8_t _bits;
+    };
+
+    /** The buttons on the board: LEFT, CENTER and RIGHT on the X1P and the EvoX1EV2, CENTER on
+     * the X1E. There the button shares its pin with the light: reading it pauses the light. */
+    class HubButtons
+    {
+    public:
+        explicit HubButtons(SelectedEvoController &board) : _board(board) {}
+        /** All buttons that are pressed now, for example hub.buttons.pressed().contains(Button::LEFT). */
+        PressedButtons pressed();
+        /** Whether this button is pressed now. */
+        bool pressed(Button::Name button) { return _board.getButton(button) == PRESSED; }
 
     private:
         SelectedEvoController &_board;
@@ -109,7 +128,7 @@ namespace evolib
     class Hub
     {
     public:
-        Hub() : light(board), speaker(board), screen(board), battery(board), button(board) {}
+        Hub() : light(board), speaker(board), screen(board), battery(board), buttons(board) {}
         /** Starts the board. False if the motor controller of an EvoX1EV2 does not answer. */
         bool begin() { return started(board); }
 
@@ -118,7 +137,7 @@ namespace evolib
         Speaker speaker;
         Screen screen;
         Battery battery;
-        HubButton button;
+        HubButtons buttons;
 
     private:
         static bool started(EvoX1EV2 &b) { return b.begin(); }

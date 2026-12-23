@@ -44,11 +44,24 @@ public:
     void waitForBump(uint8_t buttonNumber, int debounceMs);
     ButtonState getButton(uint8_t buttonNumber = 1);
 
+    /** The same by name: Button::LEFT, Button::CENTER or Button::RIGHT. The button has to keep
+     * its state for debounceMs. A button that the board does not have counts as released, and
+     * waiting for it returns at once. */
+    void waitForPress(evolib::Button::Name button, int debounceMs = 50);
+    void waitForRelease(evolib::Button::Name button, int debounceMs = 50);
+    void waitForBump(evolib::Button::Name button, int debounceMs = 50);
+    ButtonState getButton(evolib::Button::Name button);
+
     void playTone(unsigned int frequency, int duration = -1, bool blocking = true);
     void stopTone();
 
     /** Color of the light on the board, 0 to 255 each. Boards without a light ignore it. */
     void setRGB(int r, int g, int b);
+    /** Color of one light, numbered from 1. The other lights keep their color. On the EvoX1EV2,
+     * with its text upright: 1 bottom left, 2 top left, 3 top right, 4 bottom right. */
+    void setRGB(uint8_t number, int r, int g, int b);
+    /** How many lights the board has: 4 on the EvoX1EV2. */
+    uint8_t getRGBCount() const;
 };
 
 #endif

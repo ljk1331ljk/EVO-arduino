@@ -17,7 +17,7 @@ EvoBQ25887 &batteryCharger()
 bool buttonPinUsedByLight = false;
 
 template <typename Board>
-void showRGB(int r, int g, int b)
+void showRGB(uint8_t number, int r, int g, int b)
 {
     if constexpr (Board::HAS_RGB_LED)
     {
@@ -27,7 +27,10 @@ void showRGB(int r, int g, int b)
             light.begin();
         begun = true;
         buttonPinUsedByLight = Board::PIXEL_PIN == Board::buttonPin(0);
-        light.fill(light.Color(r, g, b));
+        if (number == 0) // all of them
+            light.fill(light.Color(r, g, b));
+        else
+            light.setPixelColor(number - 1, light.Color(r, g, b));
         light.show();
     }
 }
@@ -67,6 +70,29 @@ bool getOnboardButtonPin(uint8_t buttonNumber, uint8_t &pin)
         buttonPinUsedByLight = false;
     }
     return true;
+}
+
+uint8_t buttonNumberOf(evolib::Button::Name button)
+{
+    if (SelectedEvoController::BUTTON_COUNT == 1)
+        return button == evolib::Button::CENTER ? 1 : 0;
+    return button;
+}
+
+/** Waits until the button has had this level for debounceMs. */
+void waitForLevel(evolib::Button::Name button, int level, int debounceMs)
+{
+    uint8_t pin;
+    if (!getOnboardButtonPin(buttonNumberOf(button), pin))
+        return;
+
+    uint32_t since = millis();
+    while (digitalRead(pin) != level || millis() - since < (uint32_t)max(debounceMs, 0))
+    {
+        if (digitalRead(pin) != level)
+            since = millis();
+        delay(1);
+    }
 }
 }
 
@@ -214,6 +240,27 @@ ButtonState EvoController::getButton(uint8_t buttonNumber)
     return digitalRead(pin) == LOW ? PRESSED : RELEASED;
 }
 
+void EvoController::waitForPress(evolib::Button::Name button, int debounceMs)
+{
+    waitForLevel(button, LOW, debounceMs);
+}
+
+void EvoController::waitForRelease(evolib::Button::Name button, int debounceMs)
+{
+    waitForLevel(button, HIGH, debounceMs);
+}
+
+void EvoController::waitForBump(evolib::Button::Name button, int debounceMs)
+{
+    waitForPress(button, debounceMs);
+    waitForRelease(button, debounceMs);
+}
+
+ButtonState EvoController::getButton(evolib::Button::Name button)
+{
+    return getButton(buttonNumberOf(button));
+}
+
 void EvoController::playTone(unsigned int frequency, int duration, bool blocking)
 {
     if constexpr (SelectedEvoController::HAS_BUZZER)
@@ -238,4 +285,20 @@ void EvoController::stopTone()
     }
 }
 
-void EvoController::setRGB(int r, int g, int b) { showRGB<SelectedEvoController>(r, g, b); }
+void EvoController::setRGB(int r, int g, int b) { showRGB<SelectedEvoController>(0, r, g, b); }
+
+void EvoController::setRGB(uint8_t number, int r, int g, int b)
+{
+    if (number >= 1 && number <= getRGBCount())
+        showRGB<SelectedEvoController>(number, r, g, b);
+}
+
+template <typename Board>
+static uint8_t rgbCount()
+{
+    if constexpr (Board::HAS_RGB_LED)
+        return Board::PIXEL_COUNT;
+    return 0;
+}
+
+uint8_t EvoController::getRGBCount() const { return rgbCount<SelectedEvoController>(); }
