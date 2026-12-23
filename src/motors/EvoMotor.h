@@ -10,7 +10,6 @@
 #include "../helper/ESP32Encoder/ESP32Encoder.h"
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
-#include "../EvoX1EV2.h"
 
 /**
  * @struct MotorPins
@@ -51,9 +50,7 @@ enum MotorPort
     M1 = 8,
     M2 = 10,
     M3 = 12,
-    M4 = 14,
-    M5 = 16, // EvoX1EV2 only
-    M6 = 18  // EvoX1EV2 only
+    M4 = 14
 };
 
 /**
@@ -73,8 +70,6 @@ enum MotorStop
  */
 class EvoMotor
 {
-    friend class EvoDriveBase;
-
 private:
     enum runMode
     {
@@ -89,11 +84,7 @@ private:
 
     MotorType _motorType;
     MotorPort _motorPort;
-    MotorPins _motorPins{};
-    EvoX1EV2 *_board = nullptr;
-    uint8_t _remotePort = 0;
-    bool _remoteEncoderFlip = false;
-    int32_t _remoteOffset = 0, _remoteLastCount = 0;
+    MotorPins _motorPins;
 
     int _maxSpd, _minSpd;
     bool _motorFlip, _encoderAvailable;
@@ -104,13 +95,13 @@ private:
     uint16_t _holdPower = 2000;
     int _stallThreshold;
     int _targetValue, _targetSpeed, _targetThen, _targetEncoder = 0;
-    int _measuredSpeed = 0;
+    int _measuredSpeed;
     float _kp = 2000, _kd = 5000;
 
     ESP32Encoder encoder;
     EvoPWMDriver &driver = EvoPWMDriver::getInstance();
     TaskHandle_t motorTaskHandle = NULL;
-    bool motorTaskSuspended = false;
+    bool motorTaskSuspended;
     void pauseMotorTask();
     void resumeMotorTask();
     static void motorControlTask(void *parameter);
@@ -126,8 +117,6 @@ public:
      * @param motorFlip Whether the motor direction should be flipped.
      */
     EvoMotor(MotorPort motorPort, MotorType motorType = GENERICWITHENCODER, bool motorFlip = false);
-    /** Use the SPI motor backend. Call board.begin() before motor.begin(). */
-    EvoMotor(EvoX1EV2 &board, MotorPort motorPort, MotorType motorType = GENERICWITHENCODER, bool motorFlip = false);
 
     /**
      * @brief Initializes the motor.
