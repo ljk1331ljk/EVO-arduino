@@ -89,11 +89,11 @@ robot.use_gyro(false);   // wheel encoders again
 
 | Pybricks | Here |
 |---|---|
-| `hub.light.on()`, `off()`, `blink()`, `animate()` | Same |
+| `hub.light.on()`, `off()`, `blink()`, `animate()` | Same. `on(color, number)` sets one light, 1 to 4 on the EvoX1EV2 |
 | `hub.speaker.beep()`, `play_notes()` | Same, plus `stop()` |
 | `hub.battery.voltage()` | Same, in mV |
 | `hub.screen.clear()`, `print()`, `draw_text()`, `draw_pixel()`, `draw_line()`, `draw_box()`, `draw_circle()` (EV3) | Same |
-| `hub.buttons.pressed()` | `hub.button.pressed(number)`, from 1 |
+| `Button.CENTER in hub.buttons.pressed()` | `hub.buttons.pressed(Button::CENTER)` or `hub.buttons.pressed().contains(Button::CENTER)`. The buttons are `LEFT`, `CENTER` and `RIGHT`, and only `CENTER` on the X1E. `hub.board.waitForPress()`, `waitForRelease()` and `waitForBump()` wait for one |
 | `hub.imu` | `IMU imu(I2C4);` |
 
 ## Sensors and tools

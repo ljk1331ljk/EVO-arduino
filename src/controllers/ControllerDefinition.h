@@ -9,6 +9,20 @@ enum ButtonState
     RELEASED
 };
 
+namespace evolib
+{
+    /** The buttons on the board, from left to right. The one button of the X1E is CENTER. */
+    struct Button
+    {
+        enum Name : uint8_t
+        {
+            LEFT = 1,
+            CENTER = 2,
+            RIGHT = 3
+        };
+    };
+}
+
 enum I2CChannel
 {
     I2CUNDEFINED = -1,

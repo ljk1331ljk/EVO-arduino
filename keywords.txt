@@ -42,3 +42,10 @@ run_speed	KEYWORD2
 set_robot	KEYWORD2
 set_profile	KEYWORD2
 use_gyro	KEYWORD2
+Button	KEYWORD1
+getButton	KEYWORD2
+waitForPress	KEYWORD2
+waitForRelease	KEYWORD2
+waitForBump	KEYWORD2
+setRGB	KEYWORD2
+getRGBCount	KEYWORD2

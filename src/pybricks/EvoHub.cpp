@@ -27,6 +27,17 @@ namespace evolib
         xSemaphoreGive(_mutex);
     }
 
+    void Light::on(const Color &color, int number)
+    {
+        if (number < 1 || number > _board.getRGBCount() || !lock())
+            return;
+        _steps.clear();
+        uint8_t r, g, b;
+        color.rgb(r, g, b);
+        _board.setRGB(number, r, g, b);
+        xSemaphoreGive(_mutex);
+    }
+
     void Light::off() { on(Color::NONE); }
 
     void Light::blink(const Color &color, std::initializer_list<uint32_t> durations)
@@ -214,6 +225,17 @@ namespace evolib
         U8G2 &d = start();
         fill ? d.drawDisc(x, y, r) : d.drawCircle(x, y, r);
         d.sendBuffer();
+    }
+
+    // ------------------------------------------------------------ Buttons
+
+    PressedButtons HubButtons::pressed()
+    {
+        uint8_t bits = 0;
+        for (Button::Name button : {Button::LEFT, Button::CENTER, Button::RIGHT})
+            if (pressed(button))
+                bits |= 1 << button;
+        return PressedButtons(bits);
     }
 
     // ------------------------------------------------------------ Battery
