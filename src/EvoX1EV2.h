@@ -8,7 +8,7 @@
 #include <freertos/semphr.h>
 #include "helper/EvoX1EV2Protocol.h"
 
-/** EvolutionV2-X1 V2 / EvolutionX1E V4.0, RP2354B coprocessor.
+/** EvoX1EV2, RP2354B coprocessor.
  * Pins are ESP32 GPIO numbers unless named Rp*. Motors use raw duty, not deg/s.
  * Call begin() once before using outputs. One instance owns the SPI bus. */
 class EvoX1EV2 : public EvoController {
@@ -20,7 +20,7 @@ public:
     static constexpr int Sda=1, Scl=2, Sda1=12, Scl1=13;
     // What the shared code asks of every board.
     static constexpr EvoControllerId ID = 3;
-    static constexpr const char *NAME = "EvolutionX1E V4.0";
+    static constexpr const char *NAME = "EvoX1EV2";
     static constexpr bool HAS_RGB_LED = true, HAS_DISPLAY = true, HAS_BUZZER = true, HAS_BATTERY_CHARGER = true;
     static constexpr bool HAS_I2C_MULTIPLEXER = true, HAS_MOTOR_CONTROLLER = true;
     static constexpr bool HAS_EV3_SENSOR_PORTS = false, HAS_HC05 = false, HAS_PWM_MULTIPLEXER = false;

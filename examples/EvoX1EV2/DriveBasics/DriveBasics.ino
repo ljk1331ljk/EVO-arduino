@@ -1,5 +1,5 @@
 // Driving in mm and degrees. The robot moves about 30 cm: give it 1 m of space.
-// Needs an EvolutionX1E V4.0 with RP2354B firmware 1.3 (EmbeddedSpiFirmwareUpdate).
+// Needs an EvoX1EV2 with RP2354B firmware 1.3 (EmbeddedSpiFirmwareUpdate).
 #include <Evo.h>
 
 Hub hub;

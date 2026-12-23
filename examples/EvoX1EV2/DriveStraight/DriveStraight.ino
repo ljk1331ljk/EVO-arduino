@@ -1,9 +1,9 @@
-// Straight S-curve moves on the EvolutionX1E V4.0 (EvoX1EV2).
+// Straight S-curve moves on the EvoX1EV2.
 // Needs RP2354B firmware 1.3: run EmbeddedSpiFirmwareUpdate once first.
 // Send f or b in the Serial Monitor (115200 baud) to drive, any other key to stop.
 #include <Evo.h>
 
-EvoX1EV2 board;
+EvoX1EV2 evo;
 // The motor type selects its measured profile. Flip a motor so both drive forward.
 EvoMotor left(M1, EVOMotor300, true);
 EvoMotor right(M2, EVOMotor300);
@@ -12,7 +12,7 @@ EvoMotorPair robot(left, right, 64, 124, 0.0195);
 
 void setup() {
   Serial.begin(115200);
-  if (!board.begin()) {
+  if (!evo.begin()) {
     Serial.println("RP motor controller unavailable");
     while (true) delay(1000);
   }

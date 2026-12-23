@@ -1,7 +1,7 @@
 /**
  * @file Evo.h
  * @brief Everything in the library. Choose the board with a build flag: EVO_BOARD_X1E,
- * EVO_BOARD_X1P or EVO_BOARD_X1EV2 (EvolutionX1E V4.0).
+ * EVO_BOARD_X1P or EVO_BOARD_X1EV2.
  */
 
 #ifndef EVO_H

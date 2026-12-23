@@ -1,4 +1,4 @@
-# Flashing the RP2354B on EvolutionX1E V4.0
+# Flashing the RP2354B on EvoX1EV2
 
 ## ESP32-S3 motor and encoder panel
 

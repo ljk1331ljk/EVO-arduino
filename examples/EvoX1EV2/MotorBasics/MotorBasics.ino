@@ -1,5 +1,5 @@
 // The run functions of one motor on port M3.
-// Needs an EvolutionX1E V4.0 with RP2354B firmware 1.3 (EmbeddedSpiFirmwareUpdate).
+// Needs an EvoX1EV2 with RP2354B firmware 1.3 (EmbeddedSpiFirmwareUpdate).
 #include <Evo.h>
 
 Hub hub;

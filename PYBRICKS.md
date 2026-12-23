@@ -19,7 +19,7 @@ void setup() {
 void loop() {}
 ```
 
-See `examples/EvoX1EV2`. The movement functions need an EvolutionX1E V4.0 with RP2354B firmware 1.3 (run `EmbeddedSpiFirmwareUpdate` once). On the X1E and X1P they return `false`, and `last_error()` says why. The hub and the I2C sensors work on every board.
+See `examples/EvoX1EV2`. The movement functions need an EvoX1EV2 with RP2354B firmware 1.3 (run `EmbeddedSpiFirmwareUpdate` once). On the X1E and X1P they return `false`, and `last_error()` says why. The hub and the I2C sensors work on every board.
 
 ## Differences in spelling
 

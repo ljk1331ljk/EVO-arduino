@@ -18,12 +18,12 @@
  *   says why.
  *
  * @code
- * EvoX1EV2 board;
+ * EvoX1EV2 evo;
  * EvoMotor left(M2, EVOMotor200, true), right(M1, EVOMotor200);
  * EvoMotorPair robot(left, right, 64, 124); // wheel diameter, wheel spacing in mm
  *
  * void setup() {
- *     board.begin();
+ *     evo.begin();
  *     robot.settings(330, {400, 300}); // top speed, {acceleration, deceleration}
  *     robot.straight(500);
  *     robot.turn(90);

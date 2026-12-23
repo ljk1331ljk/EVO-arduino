@@ -1,4 +1,4 @@
-// One-shot SRAM diagnostic for EvolutionX1E V4.0. Read stage over SWD.
+// One-shot SRAM diagnostic for EvoX1EV2. Read stage over SWD.
 #include "pico/stdlib.h"
 #include "hardware/structs/watchdog.h"
 #include "hardware/regs/watchdog.h"

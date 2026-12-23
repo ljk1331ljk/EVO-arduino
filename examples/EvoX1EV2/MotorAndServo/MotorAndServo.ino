@@ -1,12 +1,12 @@
 #include <Evo.h>
 
-EvoX1EV2 board;
+EvoX1EV2 evo;
 EvoMotor motor(M1, EV3LargeMotor);
-EvoServo servo(board, SERVO1, SG90);
+EvoServo servo(evo, SERVO1, SG90);
 
 void setup() {
   Serial.begin(115200);
-  if (!board.begin()) {
+  if (!evo.begin()) {
     Serial.println("RP motor controller unavailable");
     while (true) delay(1000);
   }

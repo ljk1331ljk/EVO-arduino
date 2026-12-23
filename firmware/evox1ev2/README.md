@@ -1,4 +1,4 @@
-# EvolutionX1E V4.0 / EvoX1EV2
+# EvoX1EV2
 
 For step-by-step initial and subsequent programming, see [FLASHING.md](FLASHING.md).
 
@@ -39,25 +39,25 @@ Even-numbered motors have reversed DRV8833 output labels; the table above follow
 
 ```cpp
 #include <Evo.h>
-EvoX1EV2 board;
+EvoX1EV2 evo;
 EvoMotor motor(M5, EV3LargeMotor);
-EvoServo servo(board, SERVO1, SG90);
+EvoServo servo(evo, SERVO1, SG90);
 
 void setup() {
-    if (!board.begin()) return;
-    if (board.firmwareVersion() != 0x00010000 && board.firmwareVersion() != 0x00010001 && board.firmwareVersion() != 0x00010003) return;
-    if (!board.confirmFirmware()) return;
+    if (!evo.begin()) return;
+    if (evo.firmwareVersion() != 0x00010000 && evo.firmwareVersion() != 0x00010001 && evo.firmwareVersion() != 0x00010003) return;
+    if (!evo.confirmFirmware()) return;
     motor.begin();
     servo.begin();
     servo.write(90);
 }
-void loop() { board.heartbeat(); delay(50); }
+void loop() { evo.heartbeat(); delay(50); }
 ```
 
-Call `board.begin()` before `motor.begin()` to select the RP2354 for motors M1 through M6. Pass the board to `EvoServo` for SERVO1 through SERVO4. `setPulse()` uses microseconds for new-board servos; `setPWM()` uses 4096 ticks of a 20 ms frame and accepts no wrap-around pulse. Servo pulse limits are 500..2500 us. Arduino core 2.x reserves LEDC channels 0..3; core 3.x allocates channels by pin. Do not share these channels or pins with other PWM outputs. Keep the board and motor objects alive for the lifetime of their FreeRTOS tasks.
+Call `evo.begin()` before `motor.begin()` to select the RP2354 for motors M1 through M6. Pass the board to `EvoServo` for SERVO1 through SERVO4. `setPulse()` uses microseconds for new-board servos; `setPWM()` uses 4096 ticks of a 20 ms frame and accepts no wrap-around pulse. Servo pulse limits are 500..2500 us. Arduino core 2.x reserves LEDC channels 0..3; core 3.x allocates channels by pin. Do not share these channels or pins with other PWM outputs. Keep the board and motor objects alive for the lifetime of their FreeRTOS tasks.
 
 The board-aware motor worker refreshes the RP's 500 ms command timeout while
-an encoderless motor runs. Applications using raw `board.motorPower()` must
+an encoderless motor runs. Applications using raw `evo.motorPower()` must
 refresh the timeout themselves. `motor.setCount()` and `resetCount()` change
 the origin for that motor object after a successful encoder read.
 
@@ -101,10 +101,10 @@ The factory image must have TBYB **off** so it can boot normally after first pro
 `EvoMotorPair` drives a two-wheel robot in mm and degrees on its encoders, at 100 Hz. Program `examples/EvoX1EV2/EmbeddedSpiFirmwareUpdate` once first; `begin()` reports an error on older firmware.
 
 ```cpp
-EvoX1EV2 board;
+EvoX1EV2 evo;
 EvoMotor left(M1, EVOMotor300, true), right(M2, EVOMotor300);
 EvoMotorPair robot(left, right, 64, 124, 0.0195); // wheel diameter mm, wheel spacing mm, trim
-// after board.begin():
+// after evo.begin():
 robot.settings(330, {400, 300});   // top speed mm/s, {acceleration, deceleration} mm/s^2
 robot.straight(250);
 robot.turn(90);

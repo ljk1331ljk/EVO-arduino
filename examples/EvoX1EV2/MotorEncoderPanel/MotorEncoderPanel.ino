@@ -1,6 +1,6 @@
 #include <EvoX1EV2.h>
 
-EvoX1EV2 board;
+EvoX1EV2 evo;
 int32_t counts[6];
 uint8_t activePort;
 int signedDuty;
@@ -24,7 +24,7 @@ void disconnectRP() {
 }
 
 bool stopMotor() {
-  if (!board.stopAll()) {
+  if (!evo.stopAll()) {
     disconnectRP();
     return false;
   }
@@ -37,14 +37,14 @@ void serviceMotor() {
   if (!online) {
     if (due(nextConnect)) {
       nextConnect = millis() + 1500;
-      online = board.begin(resetOnConnect) && board.stopAll() && board.motorCounts(counts);
+      online = evo.begin(resetOnConnect) && evo.stopAll() && evo.motorCounts(counts);
       resetOnConnect = false;
     }
     return;
   }
   if (activePort && due(stopAt) && !stopMotor()) return;
   if (due(nextSample)) {
-    if (!board.motorCounts(counts)) disconnectRP();
+    if (!evo.motorCounts(counts)) disconnectRP();
     nextSample = millis() + 75;
   }
 }
@@ -60,7 +60,7 @@ void handleCommand() {
       duty != 0 && duty >= -100 && duty <= 100) {
     if (ok && stopMotor()) {
       delay(100);
-      ok = board.motorPower(port, duty * 4095 / 100);
+      ok = evo.motorPower(port, duty * 4095 / 100);
       if (ok) {
         activePort = port;
         signedDuty = duty;
@@ -77,7 +77,7 @@ void handleCommand() {
     Serial.printf("ERR %lu RP SPI offline\n", ticket);
     return;
   }
-  Serial.printf("EVO %lu %lu %u %d", ticket, (unsigned long)board.firmwareVersion(),
+  Serial.printf("EVO %lu %lu %u %d", ticket, (unsigned long)evo.firmwareVersion(),
                 unsigned(activePort), signedDuty);
   for (int32_t count : counts) Serial.printf(" %ld", (long)count);
   Serial.println();

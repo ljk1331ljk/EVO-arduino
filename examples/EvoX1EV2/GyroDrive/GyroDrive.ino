@@ -1,6 +1,6 @@
 // Driving with a gyro. The robot drives a 25 cm
 // square: give it 1 m of space. Mount the BNO055 flat with its top up.
-// Needs an EvolutionX1E V4.0 with RP2354B firmware 1.3 (EmbeddedSpiFirmwareUpdate).
+// Needs an EvoX1EV2 with RP2354B firmware 1.3 (EmbeddedSpiFirmwareUpdate).
 #include <Evo.h>
 
 Hub hub;

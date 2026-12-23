@@ -1,7 +1,7 @@
 # EVO PlatformIO example
 
 Open this folder as a PlatformIO project. Select the `EVO_X1E`,
-`EVO_X1P` or `EVO_X1EV2` (EvolutionX1E V4.0) environment, then build and upload normally.
+`EVO_X1P` or `EVO_X1EV2` environment, then build and upload normally.
 
 From a terminal in this folder:
 
