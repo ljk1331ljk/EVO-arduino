@@ -71,7 +71,7 @@ public:
     bool motorCounts(int32_t (&counts)[6]);
     bool resetMotorCount(uint8_t port);
     bool stopAll();
-    /** Servo ports 1..4: GPIO16,15,9,8 via TXS0104E. 50 Hz, 500..2500 us. */
+    /** Servo ports 1..4: GPIO16,15,9,8 via TXS0104E. 50 Hz, 500..2700 us. */
     bool servoWriteMicroseconds(uint8_t port,uint16_t us);
     bool servoWrite(uint8_t port,int degrees);
     void servoDetach(uint8_t port);
