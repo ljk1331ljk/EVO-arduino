@@ -69,3 +69,22 @@ Library Installation
       
 
 3. Save the file and PlatformIO will download the library.
+
+Choosing the Board
+------------------
+
+This works for the EvoX1E as it is. For another board, or to have the USB serial port enabled for you:
+
+1. Make a folder ``boards`` in your project and save the file of your board in it: `evox1e.json <https://raw.githubusercontent.com/ljk1331ljk/EVO-arduino/main/boards/platformio/evox1e.json>`_, `evox1p.json <https://raw.githubusercontent.com/ljk1331ljk/EVO-arduino/main/boards/platformio/evox1p.json>`_ or `evox1ev2.json <https://raw.githubusercontent.com/ljk1331ljk/EVO-arduino/main/boards/platformio/evox1ev2.json>`_.
+
+2. Use its name in ``platformio.ini``:
+
+   .. code-block:: ini
+
+      [env:evox1ev2]
+      platform = espressif32
+      board = evox1ev2
+      framework = arduino
+      lib_deps = https://github.com/ljk1331ljk/EVO-arduino.git
+
+Without the file, ``build_flags = -DEVO_BOARD_X1EV2`` (or ``-DEVO_BOARD_X1P``) does the same.

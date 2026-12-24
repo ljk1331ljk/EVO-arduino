@@ -1,0 +1,37 @@
+# Compiles every example for every board. Green means that a branch builds, not that it was tested on a robot.
+name: Build all boards
+
+on:
+  push:
+    branches: [main, develop, "feature/**", "*-staging", "*-bugfix"]
+  pull_request:
+    branches: [main, develop, "*-staging"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.board }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [X1E, X1P, X1EV2]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.platformio
+          key: platformio-${{ hashFiles('tools/build_examples.py') }}
+      - run: pip install platformio==6.2.0
+      - run: python tools/build_examples.py ${{ matrix.board }}

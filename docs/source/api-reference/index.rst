@@ -103,7 +103,7 @@ Library Showcases
       :link: Robotics/EvoMotorPair
       :link-type: doc
 
-      **Motor Movement Sync**
+      **Driving with Two Motors**
    
    .. grid-item-card::
       :link: Robotics/EvoTrace
@@ -124,6 +124,7 @@ Library Showcases
    :caption: Motors
 
    Motors/EvoMotor
+   Motors/EvoMotorProfile
    Motors/EvoServo
 
 .. toctree::
@@ -146,5 +147,6 @@ Library Showcases
    :maxdepth: 2
    :caption: Robotics
 
+   Robotics/Pybricks
    Robotics/EvoMotorPair
    Robotics/EvoTrace

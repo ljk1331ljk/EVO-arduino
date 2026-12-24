@@ -7,6 +7,8 @@
 #define EVO_SERVO_H
 
 #include "../helper/EvoPWMDriver.h"
+#include "../controllers/SelectedController.h"
+#include "../EvoX1EV2.h"
 
 /**
  * @enum ServoType
@@ -52,6 +54,8 @@ public:
      * @param servoType The type of servo motor (default is Default).
      */
     EvoServo(ServoChannel servoChannel, ServoType servoType = Default);
+    /** New board: SERVO1..SERVO4; setPulse() values are microseconds. */
+    EvoServo(EvoX1EV2 &board, ServoChannel servoChannel, ServoType servoType = Default);
 
     /**
      * @brief Initializes the servo motor.
@@ -78,6 +82,11 @@ public:
      */
     void write(int position);
 
+    /** Command a 500..2500 microsecond pulse. Returns false for unsupported values/channels. */
+    bool writeMicroseconds(int microseconds);
+    /** Stop pulses on this channel. Other attached servos keep their signals. */
+    void detach();
+
     /**
      * @brief Sets the PWM signal for the servo.
      * @param on Start time of the pulse.
@@ -86,6 +95,7 @@ public:
     void setPWM(int on, int off);
 
 private:
+    EvoX1EV2 *_board = nullptr;
     EvoPWMDriver &driver = EvoPWMDriver::getInstance(); /**< Reference to the singleton PWM driver */
     uint8_t _servoChannel;                              /**< The assigned servo channel */
     int _minPulse = 300;                                /**< Minimum pulse width */

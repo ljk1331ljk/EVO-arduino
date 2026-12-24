@@ -20,7 +20,17 @@ Selecting Board & Port
 
 2. Click on Select other board and port...
 
-3. Search for **ESP32S3 Dev Module** and make sure that the correct **COM Port** is selected
+3. Search for your board, **EvoX1E**, **EvoX1P** or **EvoX1EV2**, and make sure that the correct **COM Port** is selected
+
+Select the same board as in your program:
+
+.. code-block:: cpp
+
+   #include <Evo.h>
+
+   EvoX1E evo; // or EvoX1P evo; or EvoX1EV2 evo;
+
+If they differ, the program does not compile and the error names the board to choose. An EvoX1E also works with **ESP32S3 Dev Module**, without the Evo boards.
 
 .. figure:: /_static/images/board-port-selection-2-ino.png
    :alt: Board & Port Selection
@@ -50,7 +60,7 @@ The EVOX1 uses the USB peripheral pins for program upload and serial communicati
 
 **Arduino**
 
-To enable the serial port, click on tools :octicon:`arrow-right` USB CDC on Boot :octicon:`arrow-right` Enabled
+With an Evo board this is already enabled. With **ESP32S3 Dev Module**, click on tools :octicon:`arrow-right` USB CDC on Boot :octicon:`arrow-right` Enabled
 
 .. figure:: /_static/gifs/enable-usb-cdc-ino.gif
    :alt: USB CDC Enabled
