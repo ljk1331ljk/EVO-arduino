@@ -7,6 +7,10 @@
 #include <soc/gpio_struct.h>
 
 static const uint8_t servoPins[4]={16,15,9,8};
+#if ESP_ARDUINO_VERSION_MAJOR < 3
+// tone() uses PWM channel 0, which shares a timer with 1. analogWrite() starts at 7.
+static const uint8_t servoChannels[4]={2,3,4,5};
+#endif
 static EvoBQ25887 &charger() { static EvoBQ25887 instance; return instance; }
 static EvoX1EV2 *selectedMotorBoard = nullptr;
 EvoX1EV2 *EvoX1EV2::motorBoard() { return selectedMotorBoard; }
@@ -161,7 +165,7 @@ bool EvoX1EV2::servoWriteMicroseconds(uint8_t port,uint16_t us) {
 #if ESP_ARDUINO_VERSION_MAJOR >= 3
         if(!ledcAttach(servoPins[i],50,14)) return false;
 #else
-        if(ledcSetup(i,50,14)==0) return false;ledcAttachPin(servoPins[i],i);
+        if(ledcSetup(servoChannels[i],50,14)==0) return false;ledcAttachPin(servoPins[i],servoChannels[i]);
 #endif
         _servoAttached[i]=true;
     }
@@ -172,7 +176,7 @@ bool EvoX1EV2::servoWriteMicroseconds(uint8_t port,uint16_t us) {
         return false;
     }
 #else
-    ledcWrite(i,duty);
+    ledcWrite(servoChannels[i],duty);
 #endif
     digitalWrite(ServoEnable,HIGH);return true;
 }
