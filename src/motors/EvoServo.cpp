@@ -1,10 +1,13 @@
 #include "EvoServo.h"
 
+// The pulse that turns the grey GeekServo to 360 degrees, on every board.
+static const int GREY_360_MAX_US = 2516;
+
 EvoServo::EvoServo(EvoX1EV2 &board, ServoChannel channel, ServoType type)
     : EvoServo(channel, type)
 {
     _board = &board;
-    setPulse(500, 2500);
+    setPulse(500, type == GeekServo360Grey ? GREY_360_MAX_US : 2500);
 }
 
 EvoServo::EvoServo(ServoChannel servoChannel, ServoType servoType)
@@ -21,7 +24,7 @@ EvoServo::EvoServo(ServoChannel servoChannel, ServoType servoType)
         setRange(0, 180);
         break;
     case GeekServo360Grey:
-        setPulse(200, 1100);
+        setPulse(200, GREY_360_MAX_US * 4096L / 10000); // PCA9685 steps at 100 Hz
         setRange(0, 360);
         break;
     case GeekServo360Orange:
@@ -38,7 +41,8 @@ EvoServo::EvoServo(ServoChannel servoChannel, ServoType servoType)
         break;
     }
     // Pulses in microseconds instead of PCA9685 steps.
-    if (SelectedEvoController::HAS_MOTOR_CONTROLLER) setPulse(500, 2500);
+    if (SelectedEvoController::HAS_MOTOR_CONTROLLER)
+        setPulse(500, servoType == GeekServo360Grey ? GREY_360_MAX_US : 2500);
 }
 
 void EvoServo::begin()
@@ -74,7 +78,7 @@ void EvoServo::write(int position)
 
 bool EvoServo::writeMicroseconds(int microseconds)
 {
-    if (microseconds < 500 || microseconds > 2500) return false;
+    if (microseconds < 500 || microseconds > 2700) return false;
     if (_board) {
         return _servoChannel < 4 && _board->servoWriteMicroseconds(_servoChannel + 1, microseconds);
     }
