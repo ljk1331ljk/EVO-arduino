@@ -82,7 +82,7 @@ public:
      */
     void write(int position);
 
-    /** Command a 500..2500 microsecond pulse. Returns false for unsupported values/channels. */
+    /** Command a 500..2700 microsecond pulse. Returns false for unsupported values/channels. */
     bool writeMicroseconds(int microseconds);
     /** Stop pulses on this channel. Other attached servos keep their signals. */
     void detach();
