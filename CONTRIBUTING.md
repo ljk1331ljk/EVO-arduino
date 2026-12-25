@@ -25,17 +25,3 @@ To publish a version of the Arduino IDE package:
 Publish the zip file before the index. A published zip file must never change: use a new version. To try the package without publishing it, copy `.board-package/hardware` to the Arduino sketchbook folder.
 
 Compile the examples with a new version of the esp32 package before you recommend it, because the Evo boards use its compiler and upload settings.
-
-## Before 2.0.0 goes to main
-
-`main` has a revert (02b4704) of the first EvoX1EV2 support, so a direct merge of `main` conflicts and drops those files. Undo the revert first, on the staging branch:
-
-```text
-git fetch origin
-git switch -c restore-evox1ev2 origin/main
-git revert 02b4704
-git switch v2.0.0-staging
-git merge restore-evox1ev2
-```
-
-The merge must not change any file in staging. Do the same before `main` is merged into `develop`.
