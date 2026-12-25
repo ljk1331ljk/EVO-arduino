@@ -7,7 +7,7 @@
 #ifndef EVO_H
 #define EVO_H
 
-#define EVO_LIBRARY_VERSION "2.0.0-beta"
+#define EVO_LIBRARY_VERSION "2.0.0"
 
 #include "controllers/ControllerDefinition.h"
 #include "controllers/SelectedController.h"
