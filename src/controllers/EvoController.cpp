@@ -1,6 +1,7 @@
 #include "EvoController.h"
 #include "SelectedController.h"
 #include "../helper/EvoBQ25887.h"
+#include "../helper/EvoBoardId.h"
 #include "../helper/EvoPWMDriver.h"
 #include "../helper/AdafruitSensors/Adafruit_NeoPixel.h"
 #include <Wire.h>
@@ -121,11 +122,18 @@ void EvoController::begin()
     if constexpr (SelectedEvoController::HAS_DISPLAY)
         beginDisplay();
     setRGB(0, 0, 0);
+    EvoBoardId::check(SelectedEvoController::MODEL, false);
 }
 
 void evoLibraryBuiltForThisBoard() {}
 
 const char *EvoController::getControllerName() const { return SelectedEvoController::NAME; }
+String EvoController::getSavedBoardName() const
+{
+    EvoBoardId id;
+    return EvoBoardId::read(id) ? String(id.model) : String();
+}
+
 EvoControllerId EvoController::getControllerId() const { return SelectedEvoController::ID; }
 uint8_t EvoController::getMotorCount() const { return SelectedEvoController::MOTOR_COUNT; }
 uint8_t EvoController::getServoCount() const { return SelectedEvoController::SERVO_COUNT; }

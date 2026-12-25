@@ -19,6 +19,11 @@ The EvoX1E needs no other setting. For the EvoX1P and the EvoX1EV2, select the s
 
 Documentation: https://evo.readthedocs.io
 
+The board also remembers which board it is, in a place that uploads do not overwrite. If that is not
+the board you selected, ``evo.begin()`` prints a warning to ``Serial``, so call ``Serial.begin()``
+before it. The program still runs. The EvoX1EV2 saves its name by itself; the EvoX1E and EvoX1P get
+theirs from the Evo MicroPython firmware. A full erase of the flash removes it.
+
 Moving in mm and degrees
 ------------------------
 
