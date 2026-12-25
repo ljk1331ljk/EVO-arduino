@@ -12,6 +12,9 @@ public:
     void begin();
 
     const char *getControllerName() const;
+    /** The board that is saved on the board itself, such as "EvoX1EV2", or "" if none is. begin()
+     * prints a warning if it is not the board of this program; call Serial.begin() first to see it. */
+    String getSavedBoardName() const;
     EvoControllerId getControllerId() const;
     uint8_t getMotorCount() const;
     uint8_t getServoCount() const;

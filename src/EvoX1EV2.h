@@ -22,6 +22,7 @@ public:
     // What the shared code asks of every board.
     static constexpr EvoControllerId ID = 3;
     static constexpr const char *NAME = "EvoX1EV2";
+    static constexpr const char *MODEL = NAME; // as saved on the board
     static constexpr bool HAS_RGB_LED = true, HAS_DISPLAY = true, HAS_BUZZER = true, HAS_BATTERY_CHARGER = true;
     static constexpr bool HAS_I2C_MULTIPLEXER = true, HAS_MOTOR_CONTROLLER = true;
     static constexpr bool HAS_EV3_SENSOR_PORTS = false, HAS_HC05 = false, HAS_PWM_MULTIPLEXER = false;
