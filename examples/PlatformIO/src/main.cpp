@@ -36,6 +36,8 @@ EvoX1EV2 evo;
     robot.settings(330, {400, 300});
     if (!robot.use_gyro(imu) || !robot.straight(250) || !robot.turn(90))
         Serial.println(robot.last_error());
+    robot.straight(250, Stop::HOLD, true, true);
+    robot.turn(90, Stop::BRAKE, true, false, true);
     left.run_speed(300);
     left.run_angle(300, 90, Stop::BRAKE, false);
     left.stop();

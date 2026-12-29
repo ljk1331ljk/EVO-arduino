@@ -91,9 +91,16 @@ public:
     void setRobot(float diameter, float spacing, float trim);
     bool begin();
     bool ready() const { return _ready; }
-    /** Takes the heading from a gyro, or from the wheels again with nullptr. Stops the robot. The heading does not jump. */
+    /**
+     * Takes the heading from a gyro, or from the wheels again with nullptr. Stops the robot. The gyro is lined up
+     * with the present heading, unless it was in use before and nothing moved without it since.
+     */
     bool useGyro(EvoHeading *gyro);
     bool usesGyro() const { return _gyro; }
+    /** With a gyro: the next move starts from the heading the robot then has. */
+    void dropAim();
+    /** With a gyro: aims at the present heading, and returns it. */
+    bool aimHere(double &h);
 
     /** Moves along c and h together. When only one of them is used, it is measured from where the command was given. */
     bool move(float c, float h, const Limits &limits, MotorStop then, bool wait);
@@ -174,6 +181,15 @@ private:
     double _gyroZero = 0, _shift = 0;  // mm
     double _slowShift = 0, _slowH = 0; // about 2 s behind, to notice a gyro that cannot be right
     uint32_t _gyroUs = 0;
+    // With a gyro, the moves aim at one heading that carries over from move to
+    // move, so that their errors do not add up. Nothing to aim at: start from
+    // the measured heading.
+    EvoHeading *_linedUp = nullptr; // _gyroZero belongs to this gyro
+    double _aimH = 0;
+    volatile bool _aimed = false;
+    bool _turning = false; // the running move changes the heading
+    void interrupted();
+    void movedByOthers();
     const char *mergeGyro(double encoderH, uint32_t us, float dt);
 
     uint8_t mask() const;

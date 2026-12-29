@@ -77,6 +77,14 @@ robot.turn(90);
 robot.use_gyro(false);   // wheel encoders again
 ```
 
+The heading is absolute. Each move starts from the heading where the last one should have ended, so small errors do not add up: four times `turn(90)` aims at 360, and `straight()` first corrects what the turn before it left. The gyro is not reset between moves. The next move only starts again from the heading that the robot has at that moment:
+
+- after `reset()`, or with `reset_gyro`, the last parameter of `straight()`, `turn()`, `arc()`, `arc_distance()` and `drive()`. It is off by default. When on, `angle()` becomes 0 before the move: `robot.straight(250, Stop::HOLD, true, true);`
+- after a move with the gyro turned off. Turning it off and on without a move in between changes nothing.
+- after a turn or arc that did not finish, after `drive()` with a turn rate, after a move with motor power, and after `stopAll()`.
+
+If you turn the robot by hand between two moves, the next move turns it back. Call `reset()` after you have put it down in a new place. `imu.reset_heading()` only changes what `imu.heading()` shows.
+
 - Mount the gyro flat with its top up, and keep the robot still when it starts. `imu.ready()` tells when the gyro is calibrated.
 - Distances still come from the encoders. Set `axle_track` and `trim` well anyway, because the gyro only corrects what is left.
 - While the robot holds, it turns back when you turn it by hand. Use `coast()` before you pick it up.
