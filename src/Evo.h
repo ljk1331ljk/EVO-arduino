@@ -46,6 +46,7 @@ using evolib::Buttons;
 using evolib::Color;
 using evolib::ColorSensor;
 using evolib::DistanceSensor;
+using evolib::EvoColorSensor;
 using evolib::Hub;
 using evolib::IMU;
 using evolib::StopWatch;

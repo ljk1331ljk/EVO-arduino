@@ -68,7 +68,7 @@ Speed follows an S-curve. The acceleration is its peak. New moves start from the
 The robot uses its wheel encoders until you set a gyro. After that `straight()`, `turn()`, `arc()`, `drive()`, `angle()` and `hold()` work the same way, but take the heading from the gyro:
 
 ```cpp
-IMU imu(I2C4);
+EvoIMU imu(I2C4);
 
 hub.begin();
 if (!robot.use_gyro(imu)) Serial.println(robot.last_error());
@@ -102,24 +102,28 @@ If you turn the robot by hand between two moves, the next move turns it back. Ca
 | `hub.battery.voltage()` | Same, in mV |
 | `hub.screen.clear()`, `print()`, `draw_text()`, `draw_pixel()`, `draw_line()`, `draw_box()`, `draw_circle()` (EV3) | Same |
 | `Button.CENTER in hub.buttons.pressed()` | `hub.buttons.pressed(Button::CENTER)` or `hub.buttons.pressed().contains(Button::CENTER)`. The buttons are `LEFT`, `CENTER` and `RIGHT`, and only `CENTER` on the X1E. `hub.board.waitForPress()`, `waitForRelease()` and `waitForBump()` wait for one |
-| `hub.imu` | `IMU imu(I2C4);` |
+| `hub.imu` | `EvoIMU imu(I2C4);` |
 
 ## Sensors and tools
 
 | Pybricks | Here |
 |---|---|
-| `ColorSensor`: `color()`, `hsv()`, `reflection()`, `detectable_colors()` | Same. Set `reflection_range(black, white)` from two `light()` readings. No `ambient()`: the light is always on |
-| `UltrasonicSensor`: `distance()` | `DistanceSensor`: `distance()` in mm, 2000 when nothing is in range |
-| `hub.imu`: `ready()`, `stationary()`, `heading()`, `reset_heading()`, `tilt()`, `angular_velocity()`, `acceleration()` | Same, on the `IMU` class |
+| `ColorSensor`: `color()`, `hsv()`, `reflection()`, `detectable_colors()` | Same, on `EvoColorSensor`. Set `reflection_range(black, white)` from two `light()` readings. No `ambient()`: the light is always on |
+| `UltrasonicSensor`: `distance()` | `EvoTOF`: `distance()` in mm, 2000 when nothing is in range |
+| `hub.imu`: `ready()`, `stationary()`, `heading()`, `reset_heading()`, `tilt()`, `angular_velocity()`, `acceleration()` | Same, on `EvoIMU` |
 | EV3 `TouchSensor`: `pressed()` | Same (X1E) |
 | EV3 `ColorSensor`: `color()`, `reflection()`, `ambient()` | `EV3ColorSensor` (X1E) |
 | `wait(ms)`, `StopWatch` | Same |
+
+The names from 2.0.0 still work: `IMU` is `EvoIMU`, `ColorSensor` is `EvoColorSensor` and `DistanceSensor` is `EvoTOF`. `EvoIMU` and `EvoTOF` also keep their older functions, such as `getRelativeHeading()` and `getDistance()`.
+
+`EvoIMU` measures with the compass while a program only uses the older functions, as before. The first use of `use_gyro()` or of a function in the table restarts it without the compass, which motors disturb. Keep the robot still then.
 
 ## Not available
 
 `Stop.NONE`, `Stop.COAST_SMART`, `DriveBase.move_by()`, `Car`, `load()`, PID settings, `speaker.volume()`, the charger functions, `multitask()` and the light matrix.
 
-`EvoServo`, `EvoTrace`, `EvoHuskyLens`, `EvoLineLeader`, `EvoOLED` and `EvoHC05` have no Pybricks equivalent.
+`EvoServo`, `EvoTrace`, `EvoHuskyLens`, `EvoLineSensor` (also called `EvoLineLeader`), `EvoOLED` and `EvoHC05` have no Pybricks equivalent.
 
 ## Mixing with the functions that take power
 

@@ -7,12 +7,14 @@ EvoTOF::EvoTOF(I2CChannel channel)
 
 bool EvoTOF::begin(bool continuous)
 {
-
+    I2CGuard guard;
     i2CDevice.selectChannel(_channel);
-    if (!this->lox.init())
+    _ready = this->lox.init();
+    if (!_ready)
     {
         return false;
     }
+    _continuous = continuous;
     if (continuous)
     {
         lox.startContinuous();
@@ -21,8 +23,18 @@ bool EvoTOF::begin(bool continuous)
     return true;
 }
 
+int EvoTOF::distance()
+{
+    I2CGuard guard;
+    if (!_ready && !begin())
+        return 2000;
+    const int mm = _continuous ? getDistanceContinuous() : getDistance();
+    return mm < 0 || mm > 2000 ? 2000 : mm;
+}
+
 int EvoTOF::getDistance()
 {
+    I2CGuard guard;
     i2CDevice.selectChannel(_channel);
     if (lox.timeoutOccurred())
     {
@@ -35,6 +47,7 @@ int EvoTOF::getDistance()
 }
 int EvoTOF::getDistanceContinuous()
 {
+    I2CGuard guard;
     i2CDevice.selectChannel(_channel);
     if (lox.timeoutOccurred())
     {
@@ -48,6 +61,7 @@ int EvoTOF::getDistanceContinuous()
 
 void EvoTOF::setLongRange(bool enable)
 {
+    I2CGuard guard;
     i2CDevice.selectChannel(_channel);
     if (enable)
     {
@@ -66,6 +80,7 @@ void EvoTOF::setLongRange(bool enable)
 
 void EvoTOF::setHighAccuracyMode()
 {
+    I2CGuard guard;
     i2CDevice.selectChannel(_channel);
     // increase timing budget to 200 ms (default is about 33 ms)
     lox.setMeasurementTimingBudget(200000);
@@ -73,6 +88,7 @@ void EvoTOF::setHighAccuracyMode()
 
 void EvoTOF::setHighSpeedMode()
 {
+    I2CGuard guard;
     i2CDevice.selectChannel(_channel);
     // decrease timing budget to 20 ms
     lox.setMeasurementTimingBudget(20000);
