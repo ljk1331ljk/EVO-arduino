@@ -8,14 +8,8 @@ movement functions are part of ``EvoMotor`` and ``EvoMotorPair``.
    :project: API
    :members:
 
-.. doxygenclass:: evolib::ColorSensor
+.. doxygenclass:: evolib::EvoColorSensor
    :project: API
    :members:
 
-.. doxygenclass:: evolib::DistanceSensor
-   :project: API
-   :members:
-
-.. doxygenclass:: evolib::IMU
-   :project: API
-   :members:
+The distance sensor and the gyro are :doc:`../Sensors/EvoTOF` and :doc:`../Sensors/EvoIMU`.

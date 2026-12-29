@@ -2,9 +2,9 @@
 #include <Evo.h>
 
 Hub hub;  // the board chosen by the build flag
-ColorSensor color(I2C1);
-DistanceSensor eyes(I2C3);
-IMU imu(I2C4);
+EvoColorSensor color(I2C1);
+EvoTOF eyes(I2C3);
+EvoIMU imu(I2C4);
 StopWatch watch;
 
 void setup() {
