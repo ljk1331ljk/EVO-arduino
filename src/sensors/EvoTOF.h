@@ -18,6 +18,7 @@ private:
     I2CChannel _channel;                             /**< I2C channel used for communication */
     VL53L0X lox;                                     /**< Instance of the VL53L0X driver */
     I2CDevice &i2CDevice = I2CDevice::getInstance(); /**< Reference to the singleton I2CDevice instance */
+    bool _ready = false, _continuous = false;
 
 public:
     /**
@@ -33,6 +34,12 @@ public:
      * @return True if the sensor was successfully initialized, false otherwise.
      */
     bool begin(bool continuous = false);
+
+    /**
+     * @brief Distance in mm, or 2000 when nothing is in range or the sensor does not answer.
+     * Used like a Pybricks UltrasonicSensor. Starts the sensor if begin() was not called.
+     */
+    int distance();
 
     /**
      * @brief Retrieves the distance measured by the sensor.

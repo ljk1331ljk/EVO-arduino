@@ -29,7 +29,7 @@ Moving in mm and degrees
 
 On the EvoX1EV2, ``EvoMotor`` and ``EvoMotorPair`` also have functions
 with the names and units of Pybricks, such as ``run_angle()``, ``straight()``
-and ``turn()``. ``Hub``, ``ColorSensor``, ``DistanceSensor`` and ``IMU`` work on
+and ``turn()``. ``Hub``, ``EvoColorSensor``, ``EvoTOF`` and ``EvoIMU`` work on
 every board. See `PYBRICKS.md <PYBRICKS.md>`_ and ``examples/EvoX1EV2``.
 
 EvoX1EV2

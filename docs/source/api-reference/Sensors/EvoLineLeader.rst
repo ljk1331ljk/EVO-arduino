@@ -1,6 +1,8 @@
 ``EvoLineLeader``
 =============
 
+Also called ``EvoLineSensor``.
+
 .. doxygenclass:: EvoLineLeader
    :project: API
 

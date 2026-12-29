@@ -7,7 +7,7 @@
 #ifndef EVO_H
 #define EVO_H
 
-#define EVO_LIBRARY_VERSION "2.0.0"
+#define EVO_LIBRARY_VERSION "2.1.0"
 
 #include "controllers/ControllerDefinition.h"
 #include "controllers/SelectedController.h"
@@ -46,6 +46,7 @@ using evolib::Buttons;
 using evolib::Color;
 using evolib::ColorSensor;
 using evolib::DistanceSensor;
+using evolib::EvoColorSensor;
 using evolib::Hub;
 using evolib::IMU;
 using evolib::StopWatch;

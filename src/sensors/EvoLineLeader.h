@@ -70,4 +70,7 @@ public:
     byte getOversamplingRatio();
 };
 
+/** The same sensor under its MicroPython name. */
+using EvoLineSensor = EvoLineLeader;
+
 #endif

@@ -5,7 +5,7 @@ Hub hub;
 EvoMotor left(M1, EVOMotor300, true);
 EvoMotor right(M2, EVOMotor300);
 EvoMotorPair robot(left, right, 64, 124);
-ColorSensor sensor(I2C1);
+EvoColorSensor sensor(I2C1);
 
 const float SPEED = 100;  // mm/s
 const float GAIN = 1.2;   // deg/s per % of reflection

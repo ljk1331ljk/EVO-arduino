@@ -32,7 +32,7 @@ EvoX1EV2 evo;
 {
     EvoMotor left(M1, EVOMotor300, true), right(M2, EVOMotor300);
     EvoMotorPair robot(left, right, 64, 124);
-    IMU imu(I2C4);
+    EvoIMU imu(I2C4);
     robot.settings(330, {400, 300});
     if (!robot.use_gyro(imu) || !robot.straight(250) || !robot.turn(90))
         Serial.println(robot.last_error());

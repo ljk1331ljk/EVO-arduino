@@ -7,7 +7,7 @@ Hub hub;
 EvoMotor left(M1, EVOMotor300, true);
 EvoMotor right(M2, EVOMotor300);
 EvoMotorPair robot(left, right, 64, 124);
-IMU imu(I2C4);
+EvoIMU imu(I2C4);
 
 void setup() {
   Serial.begin(115200);

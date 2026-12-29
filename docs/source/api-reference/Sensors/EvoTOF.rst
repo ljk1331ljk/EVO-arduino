@@ -14,6 +14,9 @@
 
 .. rubric:: Control Functions
 
+.. doxygenfunction:: EvoTOF::distance
+   :project: API
+
 .. doxygenfunction:: EvoTOF::getDistance
    :project: API
 
