@@ -7,6 +7,7 @@ class EvoX1E : public EvoController {
 public:
     static constexpr EvoControllerId ID = 1;
     static constexpr const char *NAME = "Evo X1E";
+    static constexpr const char *MODEL = "EvoX1E"; // as saved on the board
     template <int chosen = EVO_CHOSEN_BOARD>
     EvoX1E()
     {

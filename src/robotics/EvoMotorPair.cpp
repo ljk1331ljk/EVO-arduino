@@ -694,32 +694,51 @@ bool EvoMotorPair::path(float c, float h, MotorStop then, bool wait)
     return _group.move(c, h, l, then, wait);
 }
 
-bool EvoMotorPair::straight(float distance, MotorStop then, bool wait) { return path(distance, 0, then, wait); }
-
-bool EvoMotorPair::turn(float angle, MotorStop then, bool wait, bool absolute)
+// The heading the gyro measures now becomes 0. Without a gyro nothing changes.
+bool EvoMotorPair::resetGyro()
 {
+    double h;
     if (!ready())
+        return false;
+    if (!_group.usesGyro())
+        return true;
+    if (!_group.aimHere(h))
+        return false;
+    _angle = -h / _mmPerDegree;
+    return true;
+}
+
+bool EvoMotorPair::straight(float distance, MotorStop then, bool wait, bool reset_gyro)
+{
+    return (!reset_gyro || resetGyro()) && path(distance, 0, then, wait);
+}
+
+bool EvoMotorPair::turn(float angle, MotorStop then, bool wait, bool absolute, bool reset_gyro)
+{
+    if (!ready() || (reset_gyro && !resetGyro()))
         return false;
     if (absolute)
         return _group.turnTo((angle - _angle) * _mmPerDegree, turnLimits(), then, wait);
     return path(0, angle * _mmPerDegree, then, wait);
 }
 
-bool EvoMotorPair::arc(float radius, float angle, MotorStop then, bool wait)
+bool EvoMotorPair::arc(float radius, float angle, MotorStop then, bool wait, bool reset_gyro)
 {
     if (!(fabsf(radius) > 0))
         return _group.fail("the radius cannot be zero: use turn()");
+    if (reset_gyro && !resetGyro())
+        return false;
     return path(fabsf(radius) * angle * DEG_TO_RAD, (radius < 0 ? -angle : angle) * _mmPerDegree, then, wait);
 }
 
-bool EvoMotorPair::arc_distance(float radius, float distance, MotorStop then, bool wait)
+bool EvoMotorPair::arc_distance(float radius, float distance, MotorStop then, bool wait, bool reset_gyro)
 {
-    return arc(radius, distance / fabsf(radius) * RAD_TO_DEG, then, wait);
+    return arc(radius, distance / fabsf(radius) * RAD_TO_DEG, then, wait, reset_gyro);
 }
 
-bool EvoMotorPair::drive(float speed, float turn_rate)
+bool EvoMotorPair::drive(float speed, float turn_rate, bool reset_gyro)
 {
-    return ready() && _group.drive(speed, turn_rate * _mmPerDegree, straightLimits(), turnLimits());
+    return ready() && (!reset_gyro || resetGyro()) && _group.drive(speed, turn_rate * _mmPerDegree, straightLimits(), turnLimits());
 }
 
 bool EvoMotorPair::use_gyro(EvoHeading &gyro)
@@ -754,5 +773,6 @@ bool EvoMotorPair::reset(float distance, float angle)
         return false;
     _distance = distance - c;
     _angle = angle - h / _mmPerDegree;
+    _group.dropAim();
     return true;
 }

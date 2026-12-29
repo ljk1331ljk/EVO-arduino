@@ -1,5 +1,6 @@
 #include "EvoX1EV2.h"
 #include "helper/EvoBQ25887.h"
+#include "helper/EvoBoardId.h"
 #include <Wire.h>
 #include <esp_arduino_version.h>
 #include <string.h>
@@ -43,7 +44,9 @@ bool EvoX1EV2::begin(bool resetController) {
     if (charger().begin()) charger().setADC_EN(true);
     if(resetController) { pinMode(Reset,OUTPUT_OPEN_DRAIN);digitalWrite(Reset,LOW);delay(10);digitalWrite(Reset,HIGH);delay(100); }
     _begun=true;
-    if(!connected()) { _begun=false;return false; }
+    const bool answered=connected();
+    EvoBoardId::check(MODEL,answered); // only this board has an RP2354B
+    if(!answered) { _begun=false;return false; }
     if (!stopAll()) { _begun = false; return false; }
     beginDisplay();
     setRGB(0, 0, 0);

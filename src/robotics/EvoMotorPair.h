@@ -66,6 +66,7 @@ private:
     Settings _settings{330, {400, 300}, 0, 0};
     bool ready() { return _group.ready() || begin(); }
     bool haltControlled(MotorStop how) { return _group.ready() && _group.halt(how); }
+    bool resetGyro();
     bool path(float c, float h, MotorStop then, bool wait);
     EvoMotionGroup::Limits straightLimits() const;
     EvoMotionGroup::Limits turnLimits() const;
@@ -95,16 +96,21 @@ public:
     /** @brief Optional: checks the board, motors and robot values now instead of at the first move. */
     bool begin();
 
+    // With a gyro, these moves follow one absolute heading: each starts from the heading where the last one
+    // should have ended, and corrects what is left. It starts again from the measured heading after reset(), after
+    // a turn that did not finish, after drive() with a turn rate, and after any move without the gyro.
+    // reset_gyro makes the present heading 0 before the move. It does nothing without a gyro.
+
     /** @brief Drives straight for a distance in mm. */
-    bool straight(float distance, MotorStop then = HOLD, bool wait = true);
+    bool straight(float distance, MotorStop then = HOLD, bool wait = true, bool reset_gyro = false);
     /** @brief Turns in place by an angle, or to a heading if absolute. */
-    bool turn(float angle, MotorStop then = HOLD, bool wait = true, bool absolute = false);
+    bool turn(float angle, MotorStop then = HOLD, bool wait = true, bool absolute = false, bool reset_gyro = false);
     /** @brief Drives along a circle, to the right for a positive radius. A negative angle drives it in reverse. */
-    bool arc(float radius, float angle, MotorStop then = HOLD, bool wait = true);
+    bool arc(float radius, float angle, MotorStop then = HOLD, bool wait = true, bool reset_gyro = false);
     /** @brief The same, for a distance in mm along the circle. */
-    bool arc_distance(float radius, float distance, MotorStop then = HOLD, bool wait = true);
+    bool arc_distance(float radius, float distance, MotorStop then = HOLD, bool wait = true, bool reset_gyro = false);
     /** @brief Keeps driving until the next command. Speed in mm/s, turn rate in deg/s. */
-    bool drive(float speed, float turn_rate);
+    bool drive(float speed, float turn_rate, bool reset_gyro = false);
 
     /**
      * @brief Sets the gyro, for example an IMU, and uses it for the heading of the moves above from now on.
@@ -112,7 +118,10 @@ public:
      * A move ends with an error if the gyro stops answering.
      */
     bool use_gyro(EvoHeading &gyro);
-    /** @brief Turns the gyro off, or on again after it was set. Stops the robot. */
+    /**
+     * @brief Turns the gyro off, or on again after it was set. Stops the robot.
+     * The heading is kept if the robot did not move in between. Otherwise the gyro continues from the present angle().
+     */
     bool use_gyro(bool on);
 
     /** @brief True when no straight(), turn() or arc() is running. */
@@ -124,7 +133,7 @@ public:
     /** @brief Heading in degrees, clockwise positive, without wrapping at 360. */
     float angle() { return state().angle; }
     State state();
-    /** @brief Stops, then sets the distance and angle. */
+    /** @brief Stops, then sets the distance and angle. The next move starts from the heading the robot then has. */
     bool reset(float distance = 0, float angle = 0);
 
     /** @brief Speeds for straight() and turns, in mm and degrees. Accelerations take one value, or {acceleration, deceleration}. */

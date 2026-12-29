@@ -13,7 +13,8 @@ void setup() {
   Serial.begin(115200);
   hub.begin();
 
-  // From here on every move takes its heading from the gyro.
+  // From here on every move takes its heading from the gyro. The heading is
+  // absolute, so the errors of the four turns do not add up.
   if (!robot.use_gyro(imu)) {
     Serial.println(robot.last_error());
     return;
