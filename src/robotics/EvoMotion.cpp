@@ -8,6 +8,7 @@ namespace
     constexpr float SpeedP = 20, SpeedI = 100;                // power per rpm, per rpm*s
     constexpr float AlongP = 6;                               // 1/s, along the path
     constexpr float SideP = 28, SideI = 200, SideD = 0.08f;   // 1/s, 1/s^2, s, keeps the wheels in step
+    constexpr float AimSpeed = 100;                           // mm/s, drive() turns back to the heading
     constexpr float HoldP = 10;                               // 1/s
     constexpr float LaunchSpeed = 60;                         // mm/s, joins the profile here
     constexpr float RunOn = 0.04f;                            // s, travel after braking starts
@@ -240,11 +241,22 @@ bool EvoMotionGroup::accept(const Request &request, bool wait)
     if (!EvoMotionEngine::lock())
         return fail(NoAnswer);
     EvoMotionEngine::claim(this, mask());
+    interrupted();
     const State was = _state;
     // Continue from the held target, so that small errors do not add up.
     _carry = was == Hold && fabs(_targetC - c) < 5 && fabs(_targetH - h) < 5;
     _baseC = _carry ? _targetC : c;
     _baseH = _carry ? _targetH : h;
+    if (_gyro)
+    {
+        if (_aimed)
+            _baseH = _aimH;
+        _aimH = request.absoluteTurn ? request.h : request.seconds > 0 ? _baseH : _baseH + request.h;
+        _turning = request.absoluteTurn || (request.h && !(request.seconds > 0));
+        _aimed = true;
+    }
+    else
+        _linedUp = nullptr;
     _request = request;
     _untilStalled = false;
     _limit = MaxPower;
@@ -303,6 +315,11 @@ bool EvoMotionGroup::drive(float c, float h, const Limits &straight, const Limit
     if (!EvoMotionEngine::lock())
         return fail(NoAnswer);
     EvoMotionEngine::claim(this, mask());
+    interrupted();
+    if (h)
+        _aimed = false;
+    if (!_gyro)
+        _linedUp = nullptr;
     // Slow both parts down equally if a wheel would be too fast.
     const float fast = (fabsf(c) + fabsf(h)) / fastest(), ratio = fast > 1 ? 1 / fast : 1;
     if (_state != Velocity)
@@ -315,6 +332,12 @@ bool EvoMotionGroup::drive(float c, float h, const Limits &straight, const Limit
         _smoothH = _speedH;
         _refC = nowC;
         _refH = nowH;
+    }
+    if (_gyro && !h && !_aimed && _state != Velocity)
+    {
+        _aimH = nowH;
+        _aimed = true;
+        _turning = false;
     }
     _goalC = c * ratio;
     _goalH = h * ratio;
@@ -364,6 +387,7 @@ bool EvoMotionGroup::power(int duty)
     if (!EvoMotionEngine::lock())
         return fail(NoAnswer);
     EvoMotionEngine::claim(this, mask());
+    movedByOthers();
     _duty = constrain(duty, -4095, 4095);
     _untilStalled = false;
     return submit(Power, false, false);
@@ -381,7 +405,8 @@ bool EvoMotionGroup::halt(MotorStop how)
     if (!EvoMotionEngine::lock())
         return fail(NoAnswer);
     EvoMotionEngine::claim(this, mask());
-    const bool interrupted = !_done;
+    const bool unfinished = !_done;
+    interrupted();
     _untilStalled = false;
     if (how == HOLD)
     {
@@ -391,7 +416,7 @@ bool EvoMotionGroup::halt(MotorStop how)
     }
     _duty = how == COAST ? 0 : EVO_DUTY_BRAKE;
     submit(how == HOLD ? Hold : Release, false, false);
-    if (interrupted)
+    if (unfinished)
     {
         // Another task may be waiting for the move.
         _ok = false;
@@ -441,20 +466,57 @@ bool EvoMotionGroup::useGyro(EvoHeading *gyro)
     uint32_t us;
     if (active() || !position(c, h))
         return fail(NoAnswer);
+    // A gyro that restarted has lost its heading.
+    const bool known = gyro && gyro == _linedUp && gyro->latestHeading(degrees, us);
     if (gyro && (!gyro->startHeading() || !gyro->latestHeading(degrees, us)))
         return fail(NoGyro);
     if (!EvoMotionEngine::lock())
         return fail(NoAnswer);
-    // Continue from the present heading.
     _gyro = nullptr;
     EvoMotionEngine::unlock();
     double wheelsC, wheelsH;
     if (!position(wheelsC, wheelsH))
         return fail(NoAnswer);
     _shift += h - wheelsH;
-    _gyroZero = degrees * _sideMax - h;
+    if (gyro && !known)
+    {
+        // Continue from the present heading.
+        _gyroZero = degrees * _sideMax - h;
+        _linedUp = gyro;
+        _aimed = false;
+    }
     _gyro = gyro;
     return true;
+}
+
+void EvoMotionGroup::dropAim() { _aimed = false; }
+
+bool EvoMotionGroup::aimHere(double &h)
+{
+    double c;
+    if (!position(c, h) || !EvoMotionEngine::lock())
+        return fail(NoAnswer);
+    _aimH = h;
+    _aimed = true;
+    _turning = false;
+    EvoMotionEngine::unlock();
+    return true;
+}
+
+// Called with the lock held when a move may end early. The robot should not
+// finish a turn that was broken off, but a straight still has its heading.
+void EvoMotionGroup::interrupted()
+{
+    if (!_done && _turning)
+        _aimed = false;
+}
+
+// The motors were or will be moved without this controller steering.
+void EvoMotionGroup::movedByOthers()
+{
+    _aimed = false;
+    if (!_gyro)
+        _linedUp = nullptr;
 }
 
 // Returns why the gyro cannot be used, or nullptr.
@@ -526,6 +588,7 @@ uint32_t EvoMotionGroup::period() const
 
 void EvoMotionGroup::cancel(const char *reason)
 {
+    interrupted();
     _state = Idle;
     _pending = _landing = false;
     _carry = false;
@@ -540,7 +603,10 @@ void EvoMotionGroup::cancel(const char *reason)
 void EvoMotionGroup::finish(bool ok, const char *reason, MotorStop then)
 {
     if (!ok)
+    {
+        interrupted();
         then = BRAKE;
+    }
     _pending = _untilStalled = _landing = false;
     _trackSpeed = 0;
     if (then == HOLD)
@@ -596,7 +662,7 @@ void EvoMotionGroup::beginMove()
         else
         {
             _refC = _carry ? _baseC : _nowC;
-            _refH = _carry ? _baseH : _nowH;
+            _refH = _carry || (_gyro && _aimed) ? _baseH : _nowH;
         }
         distance = fmax(fabs(c), fabs(h));
         _kc = distance > 0 ? c / distance : 1;
@@ -712,6 +778,9 @@ void EvoMotionGroup::velocityStep(float dt, int32_t (&out)[2])
     }
     _refC += _smoothC * dt;
     _refH += _smoothH * dt;
+    // Straight on with a gyro: ease back to the heading of the last move.
+    if (_gyro && _aimed && !_pending)
+        _refH += constrain(_aimH - _refH, -AimSpeed * dt, AimSpeed * dt);
     // Do not store up more than the wheels can catch up with.
     _refC = _nowC + constrain(_refC - _nowC, -15.0, 15.0);
     _refH = _nowH + constrain(_refH - _nowH, -10.0, 10.0);
@@ -916,6 +985,7 @@ void EvoMotionEngine::claim(EvoMotionGroup *group, uint8_t mask)
             // Its other motor may not run on alone.
             const bool was = other->active();
             other->cancel("another command took over");
+            other->movedByOthers();
             for (int j = 0; j < EVO_MOTOR_PORTS; ++j)
                 if (owner[j] == other)
                 {
@@ -956,7 +1026,11 @@ void EvoMotionEngine::cancelAll(const char *reason)
     for (auto *&group : owner)
     {
         if (group)
+        {
+            // From here on plain motor commands may move them unnoticed.
             group->cancel(reason);
+            group->movedByOthers();
+        }
         group = nullptr;
     }
 }
