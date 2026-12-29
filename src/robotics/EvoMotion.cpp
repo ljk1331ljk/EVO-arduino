@@ -656,7 +656,7 @@ void EvoMotionGroup::beginMove()
             if (!_carry)
             {
                 if (fabs(c) >= 1e-6 || r.absolute) { c += _baseC - _nowC; _refC = _nowC; }
-                else { h += _baseH - _nowH; _refH = _nowH; }
+                else { h += _baseH - _nowH; _refH = _nowH; _refC = _nowC; }
             }
         }
         else
